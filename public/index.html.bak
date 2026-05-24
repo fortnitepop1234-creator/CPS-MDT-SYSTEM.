@@ -1,0 +1,2294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>CPS MDT v7.0</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0e1a;--surface:#111827;--surface2:#0f172a;--border:#1e293b;
+  --text:#e2e8f0;--muted:#64748b;--blue:#3b82f6;--blue-dim:#1e3a6e;
+  --green:#34d399;--green-dim:#14532d;--amber:#fbbf24;--amber-dim:#78350f;
+  --red:#f87171;--red-dim:#7f1d1d;--purple:#e879f9;--purple-dim:#4a1942;
+  --gold:#f59e0b;--gold-dim:#78350f;
+  --font-main:'Courier New',monospace;
+}
+body{font-family:var(--font-main);background:var(--bg);color:var(--text);min-height:100vh;font-size:13px;}
+.screen{display:none;min-height:100vh;flex-direction:column}
+.screen.active{display:flex}
+
+/* ─── LOGIN ─── */
+#login-screen{align-items:center;justify-content:center;background:var(--bg);position:relative;overflow:hidden;}
+#login-screen::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 600px 400px at 50% 40%,#0d1f3c 0%,transparent 70%);pointer-events:none;}
+.scan-line{position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#3b82f644,#3b82f6,#3b82f644,transparent);animation:scanDown 4s linear infinite;pointer-events:none;}
+@keyframes scanDown{0%{top:0}100%{top:100%}}
+.login-wrap{width:340px;position:relative;z-index:1;}
+.logo-circle{width:64px;height:64px;border-radius:50%;background:#0d1f3c;border:1px solid #3b82f6;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;box-shadow:0 0 24px #3b82f640;}
+.logo-circle i{font-size:26px;color:#60a5fa}
+.logo-title{text-align:center;font-size:16px;font-weight:700;letter-spacing:5px;text-transform:uppercase;color:#e2e8f0;font-family:var(--font-main);}
+.logo-sub{text-align:center;font-size:9px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-bottom:1.4rem;}
+.login-card{background:#0d1526;border:1px solid #1e3a6e;border-radius:8px;padding:1.4rem;box-shadow:0 8px 40px #00000060;}
+.lbl{display:block;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin:10px 0 4px}
+.lbl:first-of-type{margin-top:0}
+.inp{width:100%;background:#060d1a;border:1px solid var(--border);border-radius:4px;padding:8px 11px;color:var(--text);font-size:12px;font-family:var(--font-main);outline:none;}
+.inp:focus{border-color:var(--blue);box-shadow:0 0 0 2px #3b82f620;}
+.btn-blue{width:100%;margin-top:12px;padding:10px;background:#1d4ed8;border:none;border-radius:5px;color:#fff;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;font-family:var(--font-main);}
+.btn-blue:hover{background:#2563eb}
+.err{color:var(--red);font-size:11px;text-align:center;margin-top:5px;min-height:14px;}
+
+/* ─── TOPNAV ─── */
+.topnav{background:#090e1c;border-bottom:1px solid #1e3a6e;padding:0 1.1rem;height:48px;display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.topnav-brand{font-size:12px;font-weight:700;letter-spacing:3px;color:#60a5fa;text-transform:uppercase;margin-right:auto;display:flex;align-items:center;gap:7px;}
+.topnav-brand i{font-size:16px}
+.topnav-clock{font-size:11px;color:#334155;letter-spacing:1px;font-family:var(--font-main);}
+.role-pill{display:inline-block;padding:2px 8px;border-radius:3px;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;}
+.rp-admin{background:#7c2d12;color:#fca5a5}
+.rp-officer{background:#1e3a6e;color:#93c5fd}
+.rp-trial{background:#14532d;color:#86efac}
+.rp-probation{background:#1c1f3a;color:#a5b4fc}
+.rp-lawyer{background:#4a1942;color:#e879f9}
+.rp-judge{background:#78350f;color:#fcd34d}
+.btn-sm-ghost{background:none;border:1px solid #1e293b;border-radius:4px;color:#6b7280;padding:3px 9px;font-size:10px;cursor:pointer;font-family:var(--font-main);}
+.btn-sm-ghost:hover{border-color:#374151;color:var(--text)}
+
+/* ─── LAYOUT ─── */
+.layout{display:flex;flex:1;overflow:hidden}
+.sidebar{width:185px;background:#08111e;border-right:1px solid #0f1f36;padding:8px 0;flex-shrink:0;overflow-y:auto;position:relative;}
+.nav-sec{font-size:8px;font-weight:700;letter-spacing:2.5px;color:#1e3a6e;text-transform:uppercase;padding:12px 1rem 4px;}
+.nav-it{display:flex;align-items:center;gap:8px;padding:8px 1rem;font-size:11px;color:var(--muted);cursor:pointer;border-left:2px solid transparent;transition:all .1s;}
+.nav-it i{font-size:14px;}
+.nav-it:hover{color:var(--text);background:#0d1526;}
+.nav-it.active{color:#60a5fa;border-left-color:var(--blue);background:#0d1526;}
+.nav-it .badge-dot{width:6px;height:6px;border-radius:50%;background:var(--red);margin-left:auto;flex-shrink:0;}
+.content{flex:1;padding:1.1rem;overflow-y:auto;}
+.panel{display:none}
+.panel.active{display:block}
+
+/* ─── PAGE HEADERS ─── */
+.pg-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:2px;letter-spacing:1px;}
+.pg-sub{font-size:11px;color:var(--muted);margin-bottom:1.1rem;}
+
+/* ─── STATS ─── */
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:1.1rem;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:10px 12px;}
+.stat-lbl{font-size:8px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:3px;}
+.stat-val{font-size:19px;font-weight:700;}
+.sv-blue{color:#60a5fa}.sv-green{color:var(--green)}.sv-amber{color:var(--amber)}.sv-red{color:var(--red)}.sv-purple{color:var(--purple)}.sv-gold{color:var(--gold)}
+
+/* ─── CARDS ─── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1rem;margin-bottom:9px;}
+.card-hd{font-size:12px;font-weight:700;color:var(--text);margin-bottom:9px;display:flex;align-items:center;gap:6px;}
+.card-hd i{font-size:14px;color:#60a5fa}
+
+/* ─── TABLES ─── */
+table{width:100%;border-collapse:collapse;font-size:11px;}
+th{text-align:left;padding:6px 9px;font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);}
+td{padding:8px 9px;border-bottom:1px solid #0d1526;color:#cbd5e1;vertical-align:middle;}
+tr:hover td{background:#0d1526;}
+
+/* ─── BADGES ─── */
+.bdg{display:inline-block;padding:2px 6px;border-radius:3px;font-size:9px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;}
+.b-open{background:#1e3a6e;color:#93c5fd}
+.b-active{background:#14532d;color:#86efac}
+.b-closed{background:#1f2937;color:#6b7280}
+.b-high{background:#7f1d1d;color:#fca5a5}
+.b-med{background:#78350f;color:#fcd34d}
+.b-low{background:#1e3a6e;color:#93c5fd}
+.b-warrant{background:#4a1942;color:#e879f9}
+.b-issued{background:#7f1d1d;color:#fca5a5}
+.b-executed{background:#14532d;color:#86efac}
+.b-pending{background:#78350f;color:#fcd34d}
+.b-bolo{background:#7c2d12;color:#fb923c;border:1px solid #fb923c44;}
+.b-approved{background:#14532d;color:#86efac}
+.b-denied{background:#7f1d1d;color:#fca5a5}
+.b-review{background:#78350f;color:#fcd34d}
+
+/* ─── ONLINE DOTS ─── */
+.online-dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0}
+.dot-on{background:var(--green)}.dot-off{background:#1f2937}
+
+/* ─── FORMS ─── */
+.fg{display:flex;flex-direction:column;margin-bottom:9px;}
+.fg label{font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:3px;}
+.fg input,.fg select,.fg textarea{background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:7px 9px;color:var(--text);font-size:11px;font-family:var(--font-main);outline:none;}
+.fg textarea{resize:vertical;min-height:65px;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--blue);}
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.fg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;}
+select option{background:#111827}
+
+/* ─── ACTION BUTTONS ─── */
+.act-btn{padding:5px 11px;border-radius:4px;font-size:10px;font-weight:700;cursor:pointer;border:none;letter-spacing:0.5px;font-family:var(--font-main);text-transform:uppercase;}
+.ab-blue{background:#1d4ed8;color:#fff}.ab-blue:hover{background:#2563eb}
+.ab-red{background:#991b1b;color:#fca5a5}.ab-red:hover{background:#b91c1c}
+.ab-ghost{background:none;border:1px solid #374151;color:#9ca3af}.ab-ghost:hover{border-color:#6b7280;color:var(--text)}
+.ab-green{background:#14532d;color:#86efac}.ab-green:hover{background:#166534}
+.ab-purple{background:#4a1942;color:#e879f9}.ab-purple:hover{background:#5b2150}
+.ab-amber{background:#78350f;color:#fcd34d}.ab-amber:hover{background:#92400e}
+.ab-gold{background:#78350f;color:#fbbf24;border:1px solid #f59e0b44}.ab-gold:hover{background:#92400e}
+
+/* ─── SHIFT BAR ─── */
+.shift-bar{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:10px 1rem;margin-bottom:9px;}
+.shift-dot-lg{width:10px;height:10px;border-radius:50%;background:#1f2937;flex-shrink:0}
+.shift-dot-lg.on{background:var(--green);box-shadow:0 0 8px #34d39980}
+.shift-info{flex:1}.shift-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.shift-time{font-size:14px;font-weight:700;color:var(--text);margin-top:1px;font-family:var(--font-main);}
+
+/* ─── ROSTER ─── */
+.roster-item{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--border);}
+.roster-item:last-child{border-bottom:none}
+.avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;}
+.av-blue{background:#1e3a6e;color:#93c5fd}.av-green{background:#14532d;color:#86efac}.av-red{background:#7c2d12;color:#fca5a5}
+.roster-name{font-size:12px;color:var(--text);font-weight:600;}
+.roster-role{font-size:10px;color:var(--muted);}
+.roster-status{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:10px;}
+
+/* ─── MSG BOX ─── */
+.msg-box{padding:8px 11px;border-radius:6px;font-size:11px;margin-bottom:9px;display:flex;align-items:flex-start;gap:6px;}
+.msg-info{background:#1e3a6e22;border:1px solid #1e293b;color:#93c5fd;}
+.msg-warn{background:#78350f22;border:1px solid #78350f44;color:#fcd34d;}
+.msg-bolo{background:#7c2d1222;border:1px solid #fb923c44;color:#fb923c;}
+.msg-legal{background:#4a194222;border:1px solid #e879f944;color:#e879f9;}
+
+/* ─── BOLO CARD ─── */
+.bolo-card{background:#0d1526;border:1px solid #fb923c44;border-radius:8px;padding:1rem;margin-bottom:8px;position:relative;overflow:hidden;}
+.bolo-card::before{content:'BOLO';position:absolute;right:10px;top:10px;font-size:8px;font-weight:700;letter-spacing:2px;color:#fb923c55;}
+.bolo-hdr{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px;}
+.bolo-badge{background:#7c2d12;border:1px solid #fb923c44;color:#fb923c;font-size:9px;font-weight:700;letter-spacing:2px;padding:2px 7px;border-radius:3px;white-space:nowrap;}
+.bolo-subj{font-size:13px;font-weight:700;color:#fb923c;font-family:var(--font-main);}
+.bolo-threat{font-size:10px;color:var(--muted);}
+.bolo-desc{font-size:11px;color:#94a3b8;line-height:1.7;margin-bottom:8px;}
+.bolo-meta{display:flex;gap:12px;flex-wrap:wrap;}
+.bolo-meta-item{font-size:9px;color:var(--muted);letter-spacing:0.5px;display:flex;gap:4px;align-items:center;}
+.bolo-meta-item span{color:#cbd5e1;}
+.bolo-actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap;}
+
+/* ─── EVIDENCE DROPZONE ─── */
+.drop-zone{border:2px dashed #1e3a6e;border-radius:8px;padding:1.5rem;text-align:center;cursor:pointer;transition:all .2s;background:#08111e;position:relative;}
+.drop-zone.drag-over{border-color:var(--blue);background:#0d1f3c;box-shadow:0 0 16px #3b82f620;}
+.drop-zone i{font-size:28px;color:#1e3a6e;margin-bottom:6px;}
+.drop-zone.drag-over i{color:var(--blue);}
+.drop-zone p{font-size:11px;color:var(--muted);}
+.drop-zone small{font-size:9px;color:#334155;}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.evidence-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px;}
+.ev-item{background:#0d1526;border:1px solid var(--border);border-radius:6px;overflow:hidden;position:relative;}
+.ev-thumb{width:100%;height:80px;object-fit:cover;display:block;}
+.ev-video-thumb{width:100%;height:80px;background:#060d1a;display:flex;align-items:center;justify-content:center;}
+.ev-video-thumb i{font-size:24px;color:#334155;}
+.ev-audio-thumb{width:100%;height:80px;background:#0a0e1a;display:flex;align-items:center;justify-content:center;}
+.ev-audio-thumb i{font-size:24px;color:#1e3a6e;}
+.ev-info{padding:5px 7px;}
+.ev-name{font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ev-type{font-size:8px;color:#334155;text-transform:uppercase;letter-spacing:0.5px;}
+.ev-remove{position:absolute;top:3px;right:3px;background:#7f1d1d;border:none;border-radius:3px;color:#fca5a5;width:16px;height:16px;font-size:9px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+
+/* ─── CASE DETAIL VIEW ─── */
+.case-detail-wrap{position:fixed;inset:0;background:#00000090;z-index:100;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px);}
+.case-detail{background:#0d1526;border:1px solid #1e3a6e;border-radius:10px;width:680px;max-width:95vw;max-height:88vh;overflow-y:auto;padding:1.4rem;}
+.case-detail-hdr{display:flex;align-items:flex-start;gap:10px;margin-bottom:1.1rem;padding-bottom:1rem;border-bottom:1px solid var(--border);}
+.cd-close{margin-left:auto;background:none;border:1px solid #374151;border-radius:4px;color:#6b7280;padding:3px 8px;cursor:pointer;font-size:18px;line-height:1;}
+.cd-close:hover{color:var(--red);border-color:var(--red);}
+.cd-num{font-size:10px;color:#60a5fa;font-weight:700;letter-spacing:1px;}
+.cd-title{font-size:15px;font-weight:700;color:var(--text);}
+.evidence-list{display:flex;flex-direction:column;gap:7px;}
+.ev-list-item{display:flex;align-items:center;gap:9px;background:#08111e;border:1px solid var(--border);border-radius:5px;padding:8px;}
+.ev-list-item i{font-size:16px;flex-shrink:0;}
+.ev-list-item .ev-filename{font-size:11px;color:#94a3b8;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ev-list-item .ev-size{font-size:9px;color:#334155;}
+
+/* ─── LEGAL CHANNEL ─── */
+.legal-banner{display:flex;align-items:center;gap:10px;background:#1a0a2e;border:1px solid #e879f944;border-radius:7px;padding:10px 14px;margin-bottom:10px;}
+.legal-banner i{font-size:18px;color:var(--purple);}
+.legal-banner-text{font-size:11px;color:#d8b4fe;}
+.legal-banner-title{font-size:12px;font-weight:700;color:var(--purple);letter-spacing:1px;}
+.warrant-review-card{background:#10081e;border:1px solid #e879f933;border-radius:8px;padding:1rem;margin-bottom:8px;}
+.warrant-review-hdr{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.warrant-review-num{font-size:11px;font-weight:700;color:var(--purple);}
+.warrant-review-subj{font-size:13px;font-weight:700;color:var(--text);}
+.warrant-review-meta{font-size:10px;color:var(--muted);margin-bottom:8px;display:flex;gap:12px;flex-wrap:wrap;}
+.warrant-review-notes{font-size:11px;color:#94a3b8;background:#08111e;border-radius:4px;padding:8px;margin-bottom:8px;line-height:1.6;}
+.warrant-review-actions{display:flex;gap:7px;flex-wrap:wrap;}
+.ruling-input{background:#08111e;border:1px solid #4a1942;border-radius:4px;padding:6px 9px;color:var(--text);font-size:11px;font-family:var(--font-main);outline:none;flex:1;}
+.ruling-input:focus{border-color:var(--purple);}
+
+/* ─── MISC ─── */
+.divider{border:none;border-top:1px solid var(--border);margin:12px 0;}
+.tag{display:inline-block;background:#0d1526;border:1px solid var(--border);border-radius:3px;padding:1px 6px;font-size:9px;color:var(--muted);margin:1px;}
+.empty-state{text-align:center;padding:2rem;color:var(--muted);}
+.empty-state i{font-size:32px;color:#1e293b;display:block;margin-bottom:8px;}
+.scrollable-list{max-height:300px;overflow-y:auto;}
+
+/* ─── PLAYER FILE ─── */
+.pf-card{background:#0d1526;border:1px solid var(--border);border-radius:8px;padding:1rem;margin-bottom:8px;cursor:pointer;transition:border-color .15s;}
+.pf-card:hover{border-color:#3b82f6;}
+.pf-hdr{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.pf-avatar{width:38px;height:38px;border-radius:6px;background:#1e3a6e;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#93c5fd;flex-shrink:0;font-family:var(--font-main);}
+.pf-name{font-size:13px;font-weight:700;color:#f87171;font-family:var(--font-main);}
+.pf-id{font-size:9px;color:var(--muted);letter-spacing:1px;}
+.pf-tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px;}
+.pf-stats{display:flex;gap:14px;flex-wrap:wrap;}
+.pf-stat{font-size:9px;color:var(--muted);display:flex;gap:4px;align-items:center;}
+.pf-stat span{color:#cbd5e1;font-weight:600;}
+.pf-search{width:100%;background:#0d1526;border:1px solid var(--border);border-radius:6px;padding:8px 12px;color:var(--text);font-size:12px;font-family:var(--font-main);outline:none;margin-bottom:12px;}
+.pf-search:focus{border-color:var(--blue);}
+
+/* ─── DISPATCH / COMMS ─── */
+.dispatch-wrap{display:flex;flex-direction:column;height:calc(100vh - 160px);gap:10px;}
+.dispatch-feed{flex:1;overflow-y:auto;background:#06090f;border:1px solid #0f1f36;border-radius:7px;padding:10px;display:flex;flex-direction:column;gap:6px;min-height:0;}
+.dispatch-msg{padding:8px 11px;border-radius:5px;font-size:11px;line-height:1.6;border-left:3px solid transparent;position:relative;}
+.dm-dispatch{background:#0a1a0a;border-left-color:var(--green);color:#86efac;}
+.dm-request{background:#1a0a0a;border-left-color:var(--red);color:#fca5a5;}
+.dm-info{background:#0a0e1a;border-left-color:var(--blue);color:#93c5fd;}
+.dm-urgent{background:#1a0800;border-left-color:#fb923c;color:#fdba74;}
+.dm-officer{background:#0d1526;border-left-color:#334155;color:#94a3b8;}
+.dm-header{display:flex;align-items:center;gap:7px;margin-bottom:3px;}
+.dm-sender{font-size:10px;font-weight:700;letter-spacing:0.5px;}
+.dm-time{font-size:9px;color:#334155;margin-left:auto;}
+.dm-type-badge{font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:1px 5px;border-radius:2px;}
+.dtb-dispatch{background:#14532d;color:#86efac;}
+.dtb-request{background:#7f1d1d;color:#fca5a5;}
+.dtb-urgent{background:#7c2d12;color:#fb923c;}
+.dtb-info{background:#1e3a6e;color:#93c5fd;}
+.dtb-officer{background:#1f2937;color:#6b7280;}
+.dispatch-input-row{display:flex;gap:7px;align-items:flex-end;}
+.dispatch-type-select{background:#0d1526;border:1px solid var(--border);border-radius:4px;padding:6px 8px;color:var(--text);font-size:10px;font-family:var(--font-main);outline:none;flex-shrink:0;width:130px;}
+.dispatch-type-select:focus{border-color:var(--blue);}
+.dispatch-textarea{flex:1;background:#0d1526;border:1px solid var(--border);border-radius:4px;padding:7px 9px;color:var(--text);font-size:11px;font-family:var(--font-main);outline:none;resize:none;height:60px;}
+.dispatch-textarea:focus{border-color:var(--blue);}
+
+/* ─── QUICKCHAT ─── */
+.qc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;margin-bottom:10px;}
+.qc-btn{background:#0d1526;border:1px solid var(--border);border-radius:5px;padding:8px 10px;text-align:left;cursor:pointer;font-family:var(--font-main);font-size:10px;color:#94a3b8;transition:all .15s;display:flex;align-items:center;gap:7px;}
+.qc-btn:hover{border-color:#3b82f6;color:#e2e8f0;background:#0f1f3c;}
+.qc-btn i{font-size:13px;flex-shrink:0;}
+.qcb-green{border-left:2px solid var(--green)!important;}.qcb-green i{color:var(--green)}
+.qcb-red{border-left:2px solid var(--red)!important;}.qcb-red i{color:var(--red)}
+.qcb-amber{border-left:2px solid var(--amber)!important;}.qcb-amber i{color:var(--amber)}
+.qcb-blue{border-left:2px solid var(--blue)!important;}.qcb-blue i{color:#60a5fa}
+.qcb-orange{border-left:2px solid #fb923c!important;}.qcb-orange i{color:#fb923c}
+.qcb-purple{border-left:2px solid var(--purple)!important;}.qcb-purple i{color:var(--purple)}
+
+/* ─── ONLINE PANEL (sidebar widget) ─── */
+.online-panel{background:#0a0e1a;border:1px solid #0f1f36;padding:8px;margin-bottom:8px;}
+.online-panel-title{font-size:8px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#1e3a6e;padding:0 8px 6px;display:flex;align-items:center;gap:5px;}
+.op-officer{display:flex;align-items:center;gap:6px;padding:5px 8px;font-size:10px;}
+.op-name{color:#e2e8f0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.op-dur{font-size:9px;color:#334155;white-space:nowrap;}
+.op-rolesmall{font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:1px 4px;border-radius:2px;white-space:nowrap;}
+
+/* ─── SHIFT LOG ─── */
+.shift-log-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #0d1526;font-size:10px;}
+.sl-time{color:#334155;width:80px;flex-shrink:0;}
+.sl-action{flex:1;color:#94a3b8;}
+.sl-dur{color:var(--green);font-weight:700;}
+
+/* ─── SHIFT CHANNEL ─── */
+.sc-layout{display:grid;grid-template-columns:1fr 320px;gap:12px;min-height:0;}
+@media(max-width:900px){.sc-layout{grid-template-columns:1fr;}}
+.sc-feed-wrap{display:flex;flex-direction:column;gap:0;}
+.sc-feed{background:#06090f;border:1px solid #0f1f36;border-radius:8px;overflow-y:auto;max-height:520px;display:flex;flex-direction:column-reverse;padding:10px;}
+.sc-event{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;border-radius:5px;margin-bottom:4px;font-size:11px;transition:background .1s;}
+.sc-event:hover{background:#0d1526;}
+.sc-event-icon{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px;}
+.sce-in{background:#0a2a14;color:var(--green);}
+.sce-out{background:#1a0e0e;color:#f87171;}
+.sce-login{background:#0d1a2e;color:#60a5fa;}
+.sce-logout{background:#1a1a0a;color:#fbbf24;}
+.sc-event-body{flex:1;}
+.sc-event-title{font-weight:700;color:var(--text);margin-bottom:1px;}
+.sc-event-meta{font-size:10px;color:var(--muted);}
+.sc-event-time{font-size:9px;color:#334155;margin-left:auto;white-space:nowrap;padding-top:2px;}
+.sc-event.ev-in .sc-event-title{color:var(--green);}
+.sc-event.ev-out .sc-event-title{color:#f87171;}
+
+/* ─── FULL ROSTER PANEL ─── */
+.roster-panel{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.roster-panel-hd{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:var(--text);}
+.roster-panel-hd i{color:#60a5fa;}
+.rp-section-lbl{font-size:8px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#1e3a6e;padding:7px 14px 3px;background:#060d1a;}
+.rp-row{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid #0a111e;cursor:default;transition:background .1s;}
+.rp-row:hover{background:#0d1526;}
+.rp-row:last-child{border-bottom:none;}
+.rp-avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0;}
+.rp-info{flex:1;min-width:0;}
+.rp-name{font-size:11px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rp-role-txt{font-size:9px;color:var(--muted);}
+.rp-right{display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
+.rp-status-txt{font-size:10px;font-weight:600;}
+.rp-dur{font-size:9px;color:var(--green);font-family:var(--font-main);}
+.rp-offline-dur{font-size:9px;color:#334155;}
+
+/* pulse animation for on-shift dot */
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 #34d39966;}50%{box-shadow:0 0 0 5px #34d39900;}}
+.dot-pulse{animation:pulse 2s infinite;}
+</style>
+</head>
+<body>
+
+<div id="login-screen" class="screen active">
+  <div class="scan-line"></div>
+  <div class="login-wrap">
+    <div class="logo-circle"><i class="ti ti-shield-check"></i></div>
+    <div class="logo-title">CPS MDT</div>
+    <div class="logo-sub">Community Protection Services — v7.0</div>
+    <div class="login-card">
+      <span class="lbl">Username</span>
+      <input class="inp" type="text" id="lu" placeholder="Officer username" autocomplete="off" onkeydown="if(event.key==='Enter')document.getElementById('lp').focus()"/>
+      <span class="lbl">Password</span>
+      <input class="inp" type="password" id="lp" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/>
+      <button class="btn-blue" onclick="doLogin()">&#x25B6; Sign In to MDT</button>
+      <div class="err" id="lerr"></div>
+    </div>
+    <div style="text-align:center;margin-top:10px;font-size:9px;color:#1e3a6e;letter-spacing:2px;">AUTHORIZED PERSONNEL ONLY &bull; ENCRYPTED CHANNEL</div>
+  </div>
+</div>
+
+<div id="main-screen" class="screen">
+  <div class="topnav">
+    <div class="topnav-brand"><i class="ti ti-shield-check"></i> CPS MDT</div>
+    <span class="topnav-clock" id="nav-clock"></span>
+    <span style="font-size:11px;color:var(--muted);" id="nav-name"></span>
+    <span class="role-pill" id="nav-role"></span>
+    <button class="btn-sm-ghost" onclick="logout()"><i class="ti ti-logout"></i> Out</button>
+  </div>
+  <div class="layout">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="content" id="content-area"></div>
+  </div>
+</div>
+
+<!-- Case Detail Modal -->
+<div class="case-detail-wrap" id="case-modal" style="display:none;" onclick="if(event.target===this)closeCaseModal()">
+  <div class="case-detail" id="case-modal-inner"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// CLIENT-SIDE STATE  (no passwords — all auth is server-side)
+// ═══════════════════════════════════════════════════
+const DB = {
+  // Local caches refreshed from server
+  cases:       [],
+  reports:     [],
+  warrants:    [],
+  bolos:       [],
+  evidence:    {},
+  playerFiles: [],
+  dispatchMsgs:  [],
+  shiftChannel:  [],
+  shiftLog:      [],
+  roster:        [], // [{key,display,role,platform,online,shiftStart,lastSeen}]
+};
+
+let CU = null;            // current user profile from server
+let shiftTimer = null;
+let clockTimer = null;
+let onlinePanelTimer = null;
+
+const LEGAL_ROLES = ['judge','lawyer','admin'];
+function isLegal(){ return LEGAL_ROLES.includes(CU?.role); }
+
+function ts(){ return new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function initials(n){ return n.split(/[_\s]/g).map(w=>w[0]).join('').toUpperCase().slice(0,2); }
+function avatarColor(n){ const c=['av-blue','av-green','av-red']; return c[n.charCodeAt(0)%3]; }
+function rolePillClass(r){ return r==='admin'?'rp-admin':r==='officer'?'rp-officer':r==='trial'?'rp-probation':r==='lawyer'?'rp-lawyer':'rp-judge'; }
+function rosterDisplay(key){ const u=DB.roster.find(r=>r.key===key); return u?u.display:key; }
+function boloThreatColor(t){ return t==='Critical'?'#f87171':t==='High'?'#fb923c':t==='Medium'?'#fbbf24':'#93c5fd'; }
+
+// ── API helper ──────────────────────────────────────
+async function api(method, path, body){
+  const opts = { method, credentials:'include',
+    headers:{'Content-Type':'application/json'} };
+  if(body) opts.body = JSON.stringify(body);
+  const r = await fetch(path, opts);
+  if(r.status===401){ showLoginScreen(); return null; }
+  return r.ok ? r.json() : null;
+}
+
+// ═══════════════════════════════════════════════════
+// AUTH  — credentials go to server, never compared in JS
+// ═══════════════════════════════════════════════════
+async function doLogin(){
+  const u   = document.getElementById('lu').value.trim().toLowerCase();
+  const p   = document.getElementById('lp').value;
+  const err = document.getElementById('lerr');
+  if(!u||!p){ err.textContent='⚠ Enter username and password.'; return; }
+  err.textContent='Authenticating…';
+  const res = await fetch('/api/login',{
+    method:'POST', credentials:'include',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({username:u, password:p})
+  });
+  const data = await res.json();
+  if(!res.ok){ err.textContent='⚠ '+(data.error||'Invalid credentials.'); return; }
+  err.textContent='';
+  CU = data;  // {key, role, display, platform}
+  await refreshAll();
+  showMain();
+}
+
+async function logout(){
+  await api('POST','/api/logout');
+  clearTimers();
+  showLoginScreen();
+}
+
+function showLoginScreen(){
+  clearTimers(); CU=null;
+  document.getElementById('login-screen').classList.add('active');
+  document.getElementById('main-screen').classList.remove('active');
+  document.getElementById('lu').value='';
+  document.getElementById('lp').value='';
+  document.getElementById('lerr').textContent='';
+}
+
+function clearTimers(){
+  if(shiftTimer) clearInterval(shiftTimer);
+  if(clockTimer) clearInterval(clockTimer);
+  if(onlinePanelTimer) clearInterval(onlinePanelTimer);
+  shiftTimer=null; clockTimer=null; onlinePanelTimer=null;
+}
+
+// ── Refresh server data into local cache ────────────
+async function refreshAll(){
+  const [cases,reports,warrants,bolos,playerFiles,dispatch,shiftCh,shiftLog,roster] = await Promise.all([
+    api('GET','/api/cases'),
+    api('GET','/api/reports'),
+    api('GET','/api/warrants'),
+    api('GET','/api/bolos'),
+    api('GET','/api/playerfiles'),
+    api('GET','/api/dispatch'),
+    api('GET','/api/shift/channel'),
+    api('GET','/api/shift/log'),
+    api('GET','/api/shift/roster'),
+  ]);
+  if(cases)       DB.cases        = cases;
+  if(reports)     DB.reports      = reports;
+  if(warrants)    DB.warrants     = warrants;
+  if(bolos)       DB.bolos        = bolos;
+  if(playerFiles) DB.playerFiles  = playerFiles;
+  if(dispatch)    DB.dispatchMsgs = dispatch;
+  if(shiftCh)     DB.shiftChannel = shiftCh;
+  if(shiftLog)    DB.shiftLog     = shiftLog;
+  if(roster)      DB.roster       = roster;
+  // Sync CU shiftStart from roster
+  if(roster && CU){
+    const me = roster.find(r=>r.key===CU.key);
+    if(me) CU.shiftStart = me.shiftStart;
+  }
+}
+
+async function refreshRoster(){
+  const r = await api('GET','/api/shift/roster');
+  if(r){ DB.roster=r; if(CU){ const me=r.find(x=>x.key===CU.key); if(me) CU.shiftStart=me.shiftStart; } }
+}
+
+function showMain(){
+  document.getElementById('login-screen').classList.remove('active');
+  document.getElementById('main-screen').classList.add('active');
+  document.getElementById('nav-name').textContent=CU.display;
+  const rp=document.getElementById('nav-role');
+  rp.textContent=CU.role.charAt(0).toUpperCase()+CU.role.slice(1);
+  rp.className='role-pill '+rolePillClass(CU.role);
+  startClock();
+  buildSidebar();
+  startOnlinePanel();
+  const startPanel = (CU.role==='admin'||CU.role==='judge'||CU.role==='lawyer') ? 'overview' : 'dash';
+  renderPanel(startPanel);
+}
+
+function formatDur(secs){
+  const h=Math.floor(secs/3600), m=Math.floor((secs%3600)/60), s=secs%60;
+  if(h>0) return `${h}h ${m}m`;
+  if(m>0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+
+function startOnlinePanel(){
+  if(onlinePanelTimer) clearInterval(onlinePanelTimer);
+  onlinePanelTimer=setInterval(async()=>{
+    await refreshRoster();
+    buildSidebar();
+  }, 10000);
+}
+
+function startClock(){
+  if(clockTimer) clearInterval(clockTimer);
+  const el=document.getElementById('nav-clock');
+  const tick=()=>{ if(el) el.textContent=new Date().toLocaleTimeString('en-US',{hour12:false}); };
+  tick(); clockTimer=setInterval(tick,1000);
+}
+
+// ═══════════════════════════════════════════════════
+// SIDEBAR
+// ═══════════════════════════════════════════════════
+function buildSidebar(){
+  const s=document.getElementById('sidebar');
+  const pendingWarrants=DB.warrants.filter(w=>w.status==='Pending Review').length;
+  const activeBolos=DB.bolos.filter(b=>b.active).length;
+  let html='';
+  if(CU.role==='admin'){
+    html+=`<div class="nav-sec">Admin</div>
+    <div class="nav-it" onclick="renderPanel('overview',this)"><i class="ti ti-layout-dashboard"></i> Overview</div>
+    <div class="nav-it" onclick="renderPanel('roster',this)"><i class="ti ti-users"></i> Roster</div>
+    <div class="nav-it" onclick="renderPanel('allcases',this)"><i class="ti ti-folder-open"></i> All Cases</div>
+    <div class="nav-it" onclick="renderPanel('allreports',this)"><i class="ti ti-file-text"></i> All Reports</div>
+    <div class="nav-it" onclick="renderPanel('allwarrants',this)"><i class="ti ti-gavel"></i> Warrants</div>
+    <div class="nav-it" onclick="renderPanel('bolos',this)"><i class="ti ti-alert-triangle"></i> BOLOs${activeBolos>0?`<span class="badge-dot"></span>`:''}
+</div>
+    <div class="nav-sec">Channels</div>
+    <div class="nav-it" onclick="renderPanel('shiftchannel',this)"><i class="ti ti-clock-bolt"></i> Shift Channel</div>
+    <div class="nav-it" onclick="renderPanel('dispatch',this)"><i class="ti ti-radio"></i> Dispatch</div>
+    <div class="nav-it" onclick="renderPanel('casechannel',this)"><i class="ti ti-messages"></i> Case Files Ch.</div>
+    <div class="nav-it" onclick="renderPanel('warrantchannel',this)"><i class="ti ti-clipboard-list"></i> Warrants Ch.</div>
+    <div class="nav-sec">Legal</div>
+    <div class="nav-it" onclick="renderPanel('legal',this)"><i class="ti ti-scale"></i> Legal Channel${pendingWarrants>0?`<span class="badge-dot"></span>`:''}
+</div>
+    <div class="nav-sec">Database</div>
+    <div class="nav-it" onclick="renderPanel('playerfiles',this)"><i class="ti ti-id-badge"></i> Player Files</div>
+    <div class="nav-sec">Accounts</div>
+    <div class="nav-it" onclick="renderPanel('createaccount',this)"><i class="ti ti-user-plus"></i> Create Account</div>
+    <div class="nav-sec">Shift Logs</div>
+    <div class="nav-it" onclick="renderPanel('shiftlog',this)"><i class="ti ti-clock-record"></i> Shift Log</div>`;
+  } else if(CU.role==='judge'||CU.role==='lawyer'){
+    html+=`<div class="nav-sec">Legal MDT</div>
+    <div class="nav-it" onclick="renderPanel('overview',this)"><i class="ti ti-layout-dashboard"></i> Overview</div>
+    <div class="nav-it" onclick="renderPanel('allcases',this)"><i class="ti ti-folder-open"></i> Case Files</div>
+    <div class="nav-it" onclick="renderPanel('allreports',this)"><i class="ti ti-file-text"></i> Filed Reports</div>
+    <div class="nav-it" onclick="renderPanel('allwarrants',this)"><i class="ti ti-gavel"></i> Warrant Registry</div>
+    <div class="nav-it" onclick="renderPanel('bolos',this)"><i class="ti ti-alert-triangle"></i> BOLOs${activeBolos>0?`<span class="badge-dot"></span>`:''}
+</div>
+    <div class="nav-sec">Channels</div>
+    <div class="nav-it" onclick="renderPanel('shiftchannel',this)"><i class="ti ti-clock-bolt"></i> Shift Channel</div>
+    <div class="nav-it" onclick="renderPanel('dispatch',this)"><i class="ti ti-radio"></i> Dispatch</div>
+    <div class="nav-it" onclick="renderPanel('casechannel',this)"><i class="ti ti-messages"></i> Case Files Ch.</div>
+    <div class="nav-it" onclick="renderPanel('warrantchannel',this)"><i class="ti ti-clipboard-list"></i> Warrants Ch.</div>
+    <div class="nav-sec">Database</div>
+    <div class="nav-it" onclick="renderPanel('playerfiles',this)"><i class="ti ti-id-badge"></i> Player Files</div>
+    <div class="nav-sec">Legal</div>
+    <div class="nav-it" onclick="renderPanel('legal',this)"><i class="ti ti-scale"></i> Legal Channel${pendingWarrants>0?`<span class="badge-dot"></span>`:''}
+</div>`;
+  } else {
+    html+=`<div class="nav-sec">My MDT</div>
+    <div class="nav-it" onclick="renderPanel('dash',this)"><i class="ti ti-layout-dashboard"></i> Dashboard</div>
+    <div class="nav-it" onclick="renderPanel('shift',this)"><i class="ti ti-clock"></i> My Shift</div>
+    <div class="nav-sec">Work</div>
+    <div class="nav-it" onclick="renderPanel('mycases',this)"><i class="ti ti-folder-open"></i> My Cases</div>
+    <div class="nav-it" onclick="renderPanel('newcase',this)"><i class="ti ti-folder-plus"></i> New Case</div>
+    <div class="nav-it" onclick="renderPanel('myreports',this)"><i class="ti ti-file-text"></i> My Reports</div>
+    <div class="nav-it" onclick="renderPanel('filereport',this)"><i class="ti ti-file-plus"></i> File Report</div>
+    <div class="nav-it" onclick="renderPanel('warrants',this)"><i class="ti ti-gavel"></i> Warrants</div>
+    <div class="nav-it" onclick="renderPanel('bolos',this)"><i class="ti ti-alert-triangle"></i> BOLOs${activeBolos>0?`<span class="badge-dot"></span>`:''}
+</div>
+    <div class="nav-sec">Channels</div>
+    <div class="nav-it" onclick="renderPanel('shiftchannel',this)"><i class="ti ti-clock-bolt"></i> Shift Channel</div>
+    <div class="nav-it" onclick="renderPanel('dispatch',this)"><i class="ti ti-radio"></i> Dispatch</div>
+    <div class="nav-it" onclick="renderPanel('casechannel',this)"><i class="ti ti-messages"></i> Case Files Ch.</div>
+    <div class="nav-it" onclick="renderPanel('warrantchannel',this)"><i class="ti ti-clipboard-list"></i> Warrants Ch.</div>
+    <div class="nav-sec">Database</div>
+    <div class="nav-it" onclick="renderPanel('playerfiles',this)"><i class="ti ti-id-badge"></i> Player Files</div>
+    <div class="nav-sec">Info</div>
+    <div class="nav-it" onclick="renderPanel('handbook',this)"><i class="ti ti-book"></i> Handbook</div>`;
+  }
+  s.innerHTML=html;
+  // Append live online panel at bottom of sidebar (uses server roster)
+  const onShiftUsers=DB.roster.filter(v=>v.online&&v.shiftStart);
+  if(onShiftUsers.length>0){
+    s.innerHTML+=`<div class="online-panel" style="margin-top:auto;">
+      <div class="online-panel-title"><span class="online-dot dot-on"></span> ON SHIFT (${onShiftUsers.length})</div>
+      ${onShiftUsers.map(v=>{
+        const secs=Math.floor((Date.now()-v.shiftStart)/1000);
+        return `<div class="op-officer"><span class="online-dot dot-on"></span><span class="op-name" title="${v.display}">${v.display}</span><span class="op-dur">${formatDur(secs)}</span></div>`;
+      }).join('')}
+    </div>`;
+  }
+}
+
+function setActiveNav(el){
+  if(!el)return;
+  document.querySelectorAll('.nav-it').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function renderPanel(id, navEl){
+  setActiveNav(navEl);
+  const ca=document.getElementById('content-area');
+  ca.innerHTML='';
+  if(id==='overview')       ca.innerHTML=buildOverview();
+  else if(id==='roster')    ca.innerHTML=buildRoster();
+  else if(id==='allcases')  ca.innerHTML=buildAllCases();
+  else if(id==='allwarrants') ca.innerHTML=buildAllWarrants();
+  else if(id==='allreports') ca.innerHTML=buildAllReports();
+  else if(id==='createaccount') ca.innerHTML=buildCreateAccount();
+  else if(id==='dash')      ca.innerHTML=buildDash();
+  else if(id==='shift')     ca.innerHTML=buildShift();
+  else if(id==='mycases')   ca.innerHTML=buildMyCases();
+  else if(id==='newcase')   ca.innerHTML=buildNewCase();
+  else if(id==='filereport') ca.innerHTML=buildFileReport();
+  else if(id==='warrants')  ca.innerHTML=buildWarrants();
+  else if(id==='bolos')     ca.innerHTML=buildBolos();
+  else if(id==='legal')     ca.innerHTML=buildLegal();
+  else if(id==='myreports') ca.innerHTML=buildMyReports();
+  else if(id==='playerfiles') ca.innerHTML=buildPlayerFiles();
+  else if(id==='handbook')  ca.innerHTML=buildHandbook();
+  else if(id==='casechannel') ca.innerHTML=buildCaseChannel();
+  else if(id==='warrantchannel') ca.innerHTML=buildWarrantChannel();
+  else if(id==='dispatch')   ca.innerHTML=buildDispatch();
+  else if(id==='shiftlog')   ca.innerHTML=buildShiftLog();
+  else if(id==='shiftchannel') ca.innerHTML=buildShiftChannel();
+  if(id==='shift'||id==='shiftchannel') startShiftUI();
+  // Re-attach dropzones after render
+  setTimeout(()=>attachDropzones(), 50);
+}
+
+// ═══════════════════════════════════════════════════
+// EVIDENCE DRAG & DROP
+// ═══════════════════════════════════════════════════
+let pendingEvidence = []; // temp storage before submit
+
+function attachDropzones(){
+  document.querySelectorAll('.drop-zone').forEach(zone=>{
+    zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag-over');});
+    zone.addEventListener('dragleave',()=>zone.classList.remove('drag-over'));
+    zone.addEventListener('drop',e=>{
+      e.preventDefault(); zone.classList.remove('drag-over');
+      handleEvidenceFiles(e.dataTransfer.files, zone.dataset.target);
+    });
+    const inp=zone.querySelector('input[type=file]');
+    if(inp) inp.addEventListener('change',e=>{
+      handleEvidenceFiles(e.target.files, zone.dataset.target);
+    });
+  });
+}
+
+function handleEvidenceFiles(files, target){
+  if(!files||!files.length) return;
+  Array.from(files).forEach(file=>{
+    const reader=new FileReader();
+    reader.onload=e=>{
+      const item={name:file.name, type:getFileType(file), dataUrl:e.target.result, size:formatSize(file.size)};
+      pendingEvidence.push(item);
+      renderEvidencePreview(target);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function getFileType(file){
+  if(file.type.startsWith('video/')) return 'video';
+  if(file.type.startsWith('audio/')) return 'audio';
+  if(file.type.startsWith('image/')) return 'image';
+  return 'file';
+}
+
+function formatSize(bytes){
+  if(bytes<1024) return bytes+'B';
+  if(bytes<1048576) return (bytes/1024).toFixed(1)+'KB';
+  return (bytes/1048576).toFixed(1)+'MB';
+}
+
+function renderEvidencePreview(target){
+  const grid=document.getElementById('ev-preview-'+target);
+  if(!grid) return;
+  grid.innerHTML=pendingEvidence.map((item,i)=>`
+    <div class="ev-item">
+      ${item.type==='image'?`<img class="ev-thumb" src="${item.dataUrl}" alt="${item.name}"/>`
+        :item.type==='video'?`<div class="ev-video-thumb"><i class="ti ti-video"></i></div>`
+        :item.type==='audio'?`<div class="ev-audio-thumb"><i class="ti ti-music"></i></div>`
+        :`<div class="ev-audio-thumb"><i class="ti ti-file"></i></div>`}
+      <div class="ev-info">
+        <div class="ev-name" title="${item.name}">${item.name}</div>
+        <div class="ev-type">${item.type} &bull; ${item.size}</div>
+      </div>
+      <button class="ev-remove" onclick="removeEvidence(${i},'${target}')">✕</button>
+    </div>`).join('');
+}
+
+function removeEvidence(i, target){
+  pendingEvidence.splice(i,1);
+  renderEvidencePreview(target);
+}
+
+function attachEvidenceToCase(caseId){
+  if(!DB.evidence[caseId]) DB.evidence[caseId]=[];
+  DB.evidence[caseId].push(...pendingEvidence);
+  pendingEvidence=[];
+}
+function attachEvidenceToReport(reportId){
+  const key='rpt-'+reportId;
+  if(!DB.evidence[key]) DB.evidence[key]=[];
+  DB.evidence[key].push(...pendingEvidence);
+  pendingEvidence=[];
+}
+
+// ═══════════════════════════════════════════════════
+// CASE DETAIL MODAL
+// ═══════════════════════════════════════════════════
+function openCaseModal(id){
+  const c=DB.cases.find(x=>x.id===id);
+  if(!c) return;
+  const ev=DB.evidence[id]||[];
+  const linkedWarrants=DB.warrants.filter(w=>w.caseId==id);
+  const linkedReports=DB.reports.filter(r=>r.caseId==id);
+  const modal=document.getElementById('case-modal');
+  document.getElementById('case-modal-inner').innerHTML=`
+    <div class="case-detail-hdr">
+      <div>
+        <div class="cd-num">CASE #${c.id} &bull; ${c.date}</div>
+        <div class="cd-title">${c.title}</div>
+        <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="bdg ${c.priority==='High'?'b-high':c.priority==='Medium'?'b-med':'b-low'}">${c.priority}</span>
+          <span class="bdg ${c.status==='Active'?'b-active':c.status==='Open'?'b-open':'b-closed'}">${c.status}</span>
+          <span class="tag">${c.type}</span>
+          <span class="tag">${c.platform}</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end;">
+        <button class="cd-close" onclick="closeCaseModal()">✕</button>
+        <button class="act-btn ab-green" style="font-size:9px;padding:4px 8px;white-space:nowrap;" onclick="downloadCaseZip(${c.id})"><i class="ti ti-download"></i> Download ZIP</button>
+      </div>
+    </div>
+    <div class="fg2" style="margin-bottom:12px;">
+      <div><div style="font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:3px;">Subject</div><div style="font-size:13px;font-weight:700;color:#f87171;">${c.subject}</div></div>
+      <div><div style="font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:3px;">Assigned Officer</div><div style="font-size:13px;font-weight:700;color:#60a5fa;">${rosterDisplay(c.officer)}</div></div>
+    </div>
+    <div class="card" style="margin-bottom:9px;">
+      <div class="card-hd"><i class="ti ti-notes"></i> Case Notes</div>
+      <div style="font-size:12px;color:#94a3b8;line-height:1.8;">${c.notes||'<span style="color:#334155;">No notes provided.</span>'}</div>
+    </div>
+    ${ev.length>0?`<div class="card" style="margin-bottom:9px;">
+      <div class="card-hd"><i class="ti ti-photo-video"></i> Attached Evidence (${ev.length})</div>
+      <div class="evidence-list">
+        ${ev.map(e=>`<div class="ev-list-item">
+          ${e.type==='image'?`<img src="${e.dataUrl}" style="width:40px;height:30px;object-fit:cover;border-radius:3px;flex-shrink:0;"/>`
+            :e.type==='video'?`<i class="ti ti-video" style="color:#60a5fa;"></i>`
+            :e.type==='audio'?`<i class="ti ti-music" style="color:#34d399;"></i>`
+            :`<i class="ti ti-file" style="color:#94a3b8;"></i>`}
+          <span class="ev-filename">${e.name}</span>
+          <span class="ev-size">${e.size}</span>
+          <span class="tag">${e.type}</span>
+        </div>`).join('')}
+      </div>
+    </div>`:''}
+    ${linkedWarrants.length>0?`<div class="card" style="margin-bottom:9px;">
+      <div class="card-hd"><i class="ti ti-gavel"></i> Linked Warrants</div>
+      ${linkedWarrants.map(w=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px;">
+        <span style="color:var(--purple);font-weight:700;">W-${w.id}</span>
+        <span style="color:#94a3b8;">${w.subject}</span>
+        <span style="flex:1;color:var(--muted);">${w.reason}</span>
+        <span class="bdg ${w.status==='Issued'?'b-issued':w.status==='Executed'?'b-executed':'b-pending'}">${w.status}</span>
+      </div>`).join('')}
+    </div>`:''}
+    ${linkedReports.length>0?`<div class="card">
+      <div class="card-hd"><i class="ti ti-file-text"></i> Linked Reports</div>
+      ${linkedReports.map(r=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px;">
+        <span style="color:#60a5fa;font-weight:700;">RPT-${r.id}</span>
+        <span style="color:#94a3b8;">${r.type}</span>
+        <span style="flex:1;color:var(--muted);">${r.subject}</span>
+        <span style="color:#334155;">${r.date}</span>
+      </div>`).join('')}
+    </div>`:''}`;
+  modal.style.display='flex';
+}
+
+function closeCaseModal(){
+  document.getElementById('case-modal').style.display='none';
+}
+
+function openReportModal(id){
+  const r=DB.reports.find(x=>x.id===id);
+  if(!r) return;
+  const ev=DB.evidence['rpt-'+id]||[];
+  const modal=document.getElementById('case-modal');
+  document.getElementById('case-modal-inner').innerHTML=`
+    <div class="case-detail-hdr">
+      <div>
+        <div class="cd-num">REPORT RPT-${r.id} &bull; ${r.date}</div>
+        <div class="cd-title">Incident Report — ${r.type}</div>
+        <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="tag">${r.platform}</span><span class="tag">${r.type}</span>
+        </div>
+      </div>
+      <button class="cd-close" onclick="closeCaseModal()">✕</button>
+    </div>
+    <div class="fg2" style="margin-bottom:12px;">
+      <div><div style="font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:3px;">Subject</div><div style="font-size:13px;font-weight:700;color:#f87171;">${r.subject}</div></div>
+      <div><div style="font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:3px;">Filed By</div><div style="font-size:13px;font-weight:700;color:#60a5fa;">${rosterDisplay(r.officer)}</div></div>
+    </div>
+    <div class="card" style="margin-bottom:9px;">
+      <div class="card-hd"><i class="ti ti-notes"></i> Description</div>
+      <div style="font-size:12px;color:#94a3b8;line-height:1.8;">${r.desc||'<span style="color:#334155;">No description.</span>'}</div>
+    </div>
+    ${r.evidence?`<div class="card" style="margin-bottom:9px;"><div class="card-hd"><i class="ti ti-link"></i> Evidence Link</div><a href="${r.evidence}" target="_blank" style="font-size:11px;color:#60a5fa;">${r.evidence}</a></div>`:''}
+    ${ev.length>0?`<div class="card">
+      <div class="card-hd"><i class="ti ti-photo-video"></i> Attached Evidence (${ev.length})</div>
+      <div class="evidence-list">
+        ${ev.map(e=>`<div class="ev-list-item">
+          ${e.type==='image'?`<img src="${e.dataUrl}" style="width:40px;height:30px;object-fit:cover;border-radius:3px;flex-shrink:0;"/>`
+            :e.type==='video'?`<i class="ti ti-video" style="color:#60a5fa;"></i>`
+            :e.type==='audio'?`<i class="ti ti-music" style="color:#34d399;"></i>`
+            :`<i class="ti ti-file" style="color:#94a3b8;"></i>`}
+          <span class="ev-filename">${e.name}</span>
+          <span class="ev-size">${e.size}</span>
+        </div>`).join('')}
+      </div>
+    </div>`:''}`;
+  modal.style.display='flex';
+}
+
+// ═══════════════════════════════════════════════════
+// OVERVIEW
+// ═══════════════════════════════════════════════════
+function buildOverview(){
+  const active=DB.cases.filter(c=>c.status==='Active').length;
+  const warrants=DB.warrants.filter(w=>w.status==='Issued').length;
+  const pendingW=DB.warrants.filter(w=>w.status==='Pending Review').length;
+  const onlineOfficers=DB.roster.filter(v=>v.online&&v.shiftStart);
+  const activeBolos=DB.bolos.filter(b=>b.active).length;
+  return `<div class="pg-title">System Overview</div>
+  <div class="pg-sub">Live CPS operations status — ${new Date().toLocaleDateString()}.</div>
+  <div class="stat-row">
+    <div class="stat"><div class="stat-lbl">Officers</div><div class="stat-val sv-blue">${DB.roster.length}</div></div>
+    <div class="stat"><div class="stat-lbl">On Shift</div><div class="stat-val sv-green">${onlineOfficers.length}</div></div>
+    <div class="stat"><div class="stat-lbl">Active Cases</div><div class="stat-val sv-amber">${active}</div></div>
+    <div class="stat"><div class="stat-lbl">Open Warrants</div><div class="stat-val sv-red">${warrants}</div></div>
+    <div class="stat"><div class="stat-lbl">Active BOLOs</div><div class="stat-val sv-gold">${activeBolos}</div></div>
+    <div class="stat"><div class="stat-lbl">Legal Review</div><div class="stat-val sv-purple">${pendingW}</div></div>
+  </div>
+  ${activeBolos>0?`<div class="msg-box msg-bolo"><i class="ti ti-alert-triangle"></i> <b>${activeBolos} active BOLO${activeBolos>1?'s':''}</b> — all units be advised. Check BOLO board.</div>`:''}
+  ${pendingW>0&&isLegal()?`<div class="msg-box msg-legal"><i class="ti ti-scale"></i> <b>${pendingW} warrant${pendingW>1?'s':''} pending legal review</b> — action required in Legal Channel.</div>`:''}
+  <div class="card">
+    <div class="card-hd"><i class="ti ti-activity"></i> Officers On Shift</div>
+    ${onlineOfficers.length===0?`<div class="empty-state"><i class="ti ti-moon"></i>No officers on shift.</div>`:`
+    <table><thead><tr><th>Officer</th><th>Role</th><th>Platform</th><th>Duration</th><th>Status</th></tr></thead><tbody>
+    ${onlineOfficers.map(v=>{
+      const secs=Math.floor((Date.now()-v.shiftStart)/1000);
+      return `<tr>
+        <td><span class="online-dot dot-on" style="margin-right:5px;vertical-align:middle;"></span>${v.display}</td>
+        <td><span class="bdg ${rolePillClass(v.role)}">${v.role}</span></td>
+        <td>${v.platform||'VRChat'}</td>
+        <td style="color:var(--green);font-family:var(--font-main);">${formatDur(secs)}</td>
+        <td><span class="bdg b-active">On Shift</span></td>
+      </tr>`;
+    }).join('')}
+    </tbody></table>`}
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════
+// ROSTER
+// ═══════════════════════════════════════════════════
+function buildRoster(){
+  return `<div class="pg-title">Officer Roster</div>
+  <div class="pg-sub">All registered CPS & Legal personnel.</div>
+  <div class="card">
+    ${DB.roster.map(v=>`
+    <div class="roster-item">
+      <div class="avatar ${avatarColor(v.display)}">${initials(v.display)}</div>
+      <div><div class="roster-name">${v.display}</div><div class="roster-role">@${v.key} &bull; <span class="bdg ${rolePillClass(v.role)}">${v.role}</span></div></div>
+      <div class="roster-status">
+        <span class="online-dot ${v.online&&v.shiftStart?'dot-on':'dot-off'}"></span>
+        <span style="color:${v.online&&v.shiftStart?'#34d399':'#4b5563'};font-size:10px;">${v.online&&v.shiftStart?'On Shift':v.online?'Online':'Offline'}</span>
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════
+// ALL CASES
+// ═══════════════════════════════════════════════════
+function buildAllCases(){
+  return `<div class="pg-title">Case Files</div>
+  <div class="pg-sub">All cases in the CPS system. Click any row to view full details.</div>
+  ${DB.cases.length===0?`<div class="msg-box msg-info"><i class="ti ti-info-circle"></i> No cases filed yet.</div>`:`
+  <div class="card" style="overflow-x:auto;">
+  <table><thead><tr><th>Case #</th><th>Title</th><th>Platform</th><th>Type</th><th>Officer</th><th>Priority</th><th>Status</th><th>Evidence</th><th>Action</th></tr></thead><tbody>
+  ${DB.cases.map(c=>`<tr>
+    <td style="color:#60a5fa;font-weight:700;">#${c.id}</td>
+    <td style="cursor:pointer;color:#e2e8f0;" onclick="openCaseModal(${c.id})">${c.title}</td>
+    <td>${c.platform}</td><td>${c.type}</td>
+    <td>${rosterDisplay(c.officer)}</td>
+    <td><span class="bdg ${c.priority==='High'?'b-high':c.priority==='Medium'?'b-med':'b-low'}">${c.priority}</span></td>
+    <td><span class="bdg ${c.status==='Active'?'b-active':c.status==='Open'?'b-open':'b-closed'}">${c.status}</span></td>
+    <td style="color:${(DB.evidence[c.id]||[]).length>0?'#34d399':'#334155'};font-size:10px;">${(DB.evidence[c.id]||[]).length} file${(DB.evidence[c.id]||[]).length!==1?'s':''}</td>
+    <td><button class="act-btn ab-ghost" style="padding:3px 8px;font-size:9px;" onclick="openCaseModal(${c.id})"><i class="ti ti-eye"></i> View</button></td>
+  </tr>`).join('')}
+  </tbody></table></div>`}`;
+}
+
+// ═══════════════════════════════════════════════════
+// ALL REPORTS
+// ═══════════════════════════════════════════════════
+function buildAllReports(){
+  return `<div class="pg-title">Incident Reports</div>
+  <div class="pg-sub">All officer-filed reports. Click to view full details and evidence.</div>
+  ${DB.reports.length===0?`<div class="msg-box msg-info"><i class="ti ti-info-circle"></i> No reports filed yet.</div>`:`
+  <div class="card" style="overflow-x:auto;">
+  <table><thead><tr><th>Report #</th><th>Filed By</th><th>Subject</th><th>Type</th><th>Platform</th><th>Evidence</th><th>Date</th><th>Action</th></tr></thead><tbody>
+  ${DB.reports.map(r=>`<tr>
+    <td style="color:#60a5fa;font-weight:700;">RPT-${r.id}</td>
+    <td>${rosterDisplay(r.officer)}</td>
+    <td style="font-weight:600;color:#e2e8f0;">${r.subject}</td>
+    <td>${r.type}</td><td>${r.platform}</td>
+    <td style="color:${(DB.evidence['rpt-'+r.id]||[]).length>0?'#34d399':'#334155'};font-size:10px;">${(DB.evidence['rpt-'+r.id]||[]).length} file${(DB.evidence['rpt-'+r.id]||[]).length!==1?'s':''}</td>
+    <td style="color:var(--muted);">${r.date}</td>
+    <td><button class="act-btn ab-ghost" style="padding:3px 8px;font-size:9px;" onclick="openReportModal(${r.id})"><i class="ti ti-eye"></i> View</button></td>
+  </tr>`).join('')}
+  </tbody></table></div>`}`;
+}
+
+// ═══════════════════════════════════════════════════
+// ALL WARRANTS
+// ═══════════════════════════════════════════════════
+function buildAllWarrants(){
+  return `<div class="pg-title">Warrant Registry</div>
+  <div class="pg-sub">All issued warrants across CPS operations.</div>
+  ${DB.warrants.length===0?`<div class="msg-box msg-info"><i class="ti ti-info-circle"></i> No warrants issued yet.</div>`:`
+  <div class="card" style="overflow-x:auto;">
+  <table><thead><tr><th>Warrant #</th><th>Subject</th><th>Platform</th><th>Reason</th><th>Issued By</th><th>Case #</th><th>Status</th></tr></thead><tbody>
+  ${DB.warrants.map(w=>`<tr>
+    <td style="color:var(--purple);font-weight:700;">W-${w.id}</td>
+    <td style="font-weight:600;color:#e2e8f0;">${w.subject}</td>
+    <td>${w.platform}</td><td>${w.reason}</td>
+    <td>${rosterDisplay(w.issuedBy)}</td>
+    <td style="color:#60a5fa;">${w.caseId?'#'+w.caseId:'—'}</td>
+    <td><span class="bdg ${w.status==='Issued'?'b-issued':w.status==='Executed'?'b-executed':w.status==='Approved'?'b-approved':w.status==='Denied'?'b-denied':'b-pending'}">${w.status}</span></td>
+  </tr>`).join('')}
+  </tbody></table></div>`}`;
+}
+
+// ═══════════════════════════════════════════════════
+// CREATE ACCOUNT
+// ═══════════════════════════════════════════════════
+function buildCreateAccount(){
+  return `<div class="pg-title">Create Account</div>
+  <div class="pg-sub">Add a new member to the CPS MDT system.</div>
+  <div class="card" style="max-width:420px;">
+    <div class="fg2">
+      <div class="fg"><label>Username / Alias</label><input id="nu" placeholder="e.g. officer_nova"/></div>
+      <div class="fg"><label>Display Name</label><input id="nd" placeholder="e.g. Officer_Nova"/></div>
+    </div>
+    <div class="fg2">
+      <div class="fg"><label>Password</label><input id="np" type="text" placeholder="Set a password"/></div>
+      <div class="fg"><label>Role</label><select id="nr">
+        <option value="trial">Probationary Officer</option>
+        <option value="officer">Full Officer</option>
+        <option value="admin">Administrator</option>
+        <option value="lawyer">Lawyer</option>
+        <option value="judge">Judge</option>
+      </select></div>
+    </div>
+    <div class="fg"><label>Assigned Platform</label><select id="nplat"><option>VRChat</option><option>Other</option></select></div>
+    <button class="act-btn ab-blue" onclick="createAccount()">Create Account</button>
+    <div id="cmsg" style="font-size:11px;margin-top:6px;min-height:14px;"></div>
+  </div>
+  <div class="card" style="max-width:420px;margin-top:9px;">
+    <div class="card-hd"><i class="ti ti-users"></i> Existing Accounts</div>
+    ${DB.roster.map(v=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:11px;color:#60a5fa;flex:1;">@${v.key}</span>
+      <span style="font-size:11px;color:#94a3b8;">${v.display}</span>
+      <span class="bdg ${rolePillClass(v.role)}">${v.role}</span>
+      <button class="act-btn ab-red" style="padding:2px 7px;font-size:9px;" onclick="deleteAccount('${v.key}')">Remove</button>
+    </div>`).join('')}
+  </div>`;
+}
+
+async function createAccount(){
+  const u=document.getElementById('nu').value.trim().toLowerCase().replace(/\s+/g,'_');
+  const d=document.getElementById('nd').value.trim();
+  const p=document.getElementById('np').value.trim();
+  const r=document.getElementById('nr').value;
+  const pl=document.getElementById('nplat').value;
+  const msg=document.getElementById('cmsg');
+  if(!u||!d||!p){msg.style.color='#f87171';msg.textContent='Please fill all fields.';return;}
+  msg.textContent='Creating…';
+  const res=await fetch('/api/accounts',{method:'POST',credentials:'include',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({username:u,password:p,role:r,display:d,platform:pl})});
+  const data=await res.json();
+  if(!res.ok){msg.style.color='#f87171';msg.textContent='⚠ '+(data.error||'Failed.');return;}
+  msg.style.color='#34d399';
+  msg.textContent=`Account @${u} (${d}) created as ${r}.`;
+  document.getElementById('nu').value=''; document.getElementById('nd').value=''; document.getElementById('np').value='';
+  await refreshRoster();
+  setTimeout(()=>renderPanel('createaccount'),1200);
+}
+
+async function deleteAccount(k){
+  if(k==='admin'){alert('Cannot remove the main admin account.');return;}
+  if(k===CU.key){alert('Cannot remove your own account.');return;}
+  // Note: full delete requires a server endpoint — for now just refresh
+  alert('Account deletion requires server-side implementation.\nRemove the account from server.js USERS object.');
+}
+
+// ═══════════════════════════════════════════════════
+// DASH
+// ═══════════════════════════════════════════════════
+function onlineCount(){ return DB.roster.filter(u=>u.online&&u.shiftStart).length; }
+function totalOfficers(){ return DB.roster.length; }
+function myCases(){ return DB.cases.filter(c=>c.officer===CU.key); }
+
+function buildDash(){
+  const mc=myCases();
+  const mr=DB.reports.filter(r=>r.officer===CU.key);
+  const mw=DB.warrants.filter(w=>w.issuedBy===CU.key);
+  const onShift=!!CU.shiftStart;
+  const activeBolos=DB.bolos.filter(b=>b.active).length;
+  return `<div class="pg-title">My Dashboard</div>
+  <div class="pg-sub">Welcome, ${CU.display}. Your patrol status.</div>
+  <div class="stat-row">
+    <div class="stat"><div class="stat-lbl">My Cases</div><div class="stat-val sv-blue">${mc.length}</div></div>
+    <div class="stat"><div class="stat-lbl">Reports Filed</div><div class="stat-val sv-green">${mr.length}</div></div>
+    <div class="stat"><div class="stat-lbl">Warrants</div><div class="stat-val sv-amber">${mw.length}</div></div>
+    <div class="stat"><div class="stat-lbl">Shift</div><div class="stat-val ${onShift?'sv-green':'sv-red'}">${onShift?'Active':'Off'}</div></div>
+    <div class="stat"><div class="stat-lbl">Active BOLOs</div><div class="stat-val sv-gold">${activeBolos}</div></div>
+  </div>
+  ${activeBolos>0?`<div class="msg-box msg-bolo"><i class="ti ti-alert-triangle"></i> <b>${activeBolos} active BOLO${activeBolos>1?'s':''}</b> on board. Check BOLO section.</div>`:''}
+  ${CU.role==='trial'?`<div class="msg-box msg-warn"><i class="ti ti-alert-triangle"></i> You are in your probationary period. File reports and close cases to earn full officer status.</div>`:''}
+  <div class="card">
+    <div class="card-hd"><i class="ti ti-users"></i> Online Right Now</div>
+    ${DB.roster.map(v=>{
+      const os=v.online&&v.shiftStart;
+      const dur=os?formatDur(Math.floor((Date.now()-v.shiftStart)/1000)):'';
+      return `<div style="display:flex;align-items:center;gap:7px;padding:6px 0;border-bottom:1px solid #0d1526;">
+        <span class="online-dot ${os?'dot-on':v.online?'':'dot-off'}"></span>
+        <span style="font-size:11px;color:#e2e8f0;flex:1;">${v.display}</span>
+        <span class="bdg ${rolePillClass(v.role)}">${v.role}</span>
+        ${os?`<span style="font-size:9px;color:var(--green);font-family:var(--font-main);">${dur}</span>`:''}
+        <span style="font-size:10px;color:${os?'#34d399':v.online?'#fbbf24':'#334155'};">${os?'On Shift':v.online?'Online':'Offline'}</span>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════
+// SHIFT
+// ═══════════════════════════════════════════════════
+function buildShift(){
+  const on=!!CU.shiftStart;
+  const onShiftOfficers=DB.roster.filter(v=>v.online&&v.shiftStart);
+  return `<div class="pg-title">My Shift</div>
+  <div class="pg-sub">Clock in to begin patrol. Your status is visible to all units and admin.</div>
+  <div class="shift-bar ${on?'':''}">
+    <div class="shift-dot-lg ${on?'on':''}" id="sdot"></div>
+    <div class="shift-info">
+      <div class="shift-lbl" id="slbl">${on?'On shift — '+(CU.platform||'VRChat'):'Not clocked in'}</div>
+      <div class="shift-time" id="stime">${on?'--:--:--':'—'}</div>
+    </div>
+    <button class="act-btn ${on?'ab-red':'ab-green'}" id="sbtn" onclick="toggleShift()">${on?'<i class="ti ti-clock-off"></i> Clock Out':'<i class="ti ti-clock-play"></i> Clock In'}</button>
+  </div>
+  <div class="card">
+    <div class="card-hd"><i class="ti ti-map-pin"></i> Assigned Platform</div>
+    <div style="font-size:13px;color:#93c5fd;font-weight:700;">${CU.platform||'VRChat'}</div>
+    <div style="font-size:10px;color:var(--muted);margin-top:3px;">Patrol for predatory behavior, harassment, and code of conduct violations.</div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><i class="ti ti-users"></i> Officers On Shift Right Now</div>
+    ${onShiftOfficers.length===0?`<div class="empty-state" style="padding:1rem;"><i class="ti ti-moon"></i>No officers currently on shift.</div>`:
+    `<table><thead><tr><th>Officer</th><th>Role</th><th>Platform</th><th>Time On Shift</th><th>Status</th></tr></thead><tbody id="shift-officers-table">
+    ${onShiftOfficers.map(v=>{
+      const secs=Math.floor((Date.now()-v.shiftStart)/1000);
+      const h=String(Math.floor(secs/3600)).padStart(2,'0');
+      const m=String(Math.floor((secs%3600)/60)).padStart(2,'0');
+      const s=String(secs%60).padStart(2,'0');
+      return `<tr>
+        <td><span class="online-dot dot-on" style="margin-right:5px;vertical-align:middle;"></span><b>${v.display}</b>${v.key===CU.key?' <span style="font-size:9px;color:#334155;">(you)</span>':''}</td>
+        <td><span class="bdg ${rolePillClass(v.role)}">${v.role}</span></td>
+        <td>${v.platform||'VRChat'}</td>
+        <td style="font-family:var(--font-main);color:var(--green);" id="dur-${v.key}">${h}:${m}:${s}</td>
+        <td><span class="bdg b-active">On Shift</span></td>
+      </tr>`;
+    }).join('')}
+    </tbody></table>`}
+  </div>`;
+}
+
+function startShiftUI(){
+  if(!CU||!CU.shiftStart) return;
+  if(shiftTimer) clearInterval(shiftTimer);
+  shiftTimer=setInterval(()=>{
+    const secs=Math.floor((Date.now()-CU.shiftStart)/1000);
+    const h=String(Math.floor(secs/3600)).padStart(2,'0');
+    const m=String(Math.floor((secs%3600)/60)).padStart(2,'0');
+    const s=String(secs%60).padStart(2,'0');
+    const fmt=h+':'+m+':'+s;
+    const el=document.getElementById('stime');
+    const el2=document.getElementById('stime2');
+    if(!el&&!el2){clearInterval(shiftTimer);return;}
+    if(el) el.textContent=fmt;
+    if(el2) el2.textContent=fmt;
+    // update per-officer cells from roster
+    DB.roster.forEach(v=>{
+      if(v.shiftStart){
+        const durEl=document.getElementById('dur-'+v.key);
+        if(durEl){
+          const ds=Math.floor((Date.now()-v.shiftStart)/1000);
+          durEl.textContent=String(Math.floor(ds/3600)).padStart(2,'0')+':'+
+            String(Math.floor((ds%3600)/60)).padStart(2,'0')+':'+
+            String(ds%60).padStart(2,'0');
+        }
+      }
+    });
+  },1000);
+}
+
+async function toggleShift(){
+  if(CU.shiftStart){
+    await api('POST','/api/shift/clockout');
+    if(shiftTimer){clearInterval(shiftTimer);shiftTimer=null;}
+  } else {
+    await api('POST','/api/shift/clockin');
+  }
+  await refreshAll();
+  buildSidebar();
+  renderPanel('shift');
+}
+
+function nowTime(){ return new Date().toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit'}); }
+function nowDate(){ return new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'}); }
+
+// ═══════════════════════════════════════════════════
+// MY CASES
+// ═══════════════════════════════════════════════════
+function buildMyCases(){
+  const mc=myCases();
+  return `<div class="pg-title">My Cases</div>
+  <div class="pg-sub">Cases assigned to you. Click a row to view full details and evidence.</div>
+  ${mc.length===0?`<div class="msg-box msg-info"><i class="ti ti-info-circle"></i> No cases yet. Use "New Case" to open one.</div>`:`
+  <div class="card" style="overflow-x:auto;">
+  <table><thead><tr><th>Case #</th><th>Title</th><th>Subject</th><th>Priority</th><th>Status</th><th>Evidence</th><th>Actions</th></tr></thead><tbody>
+  ${mc.map(c=>`<tr>
+    <td style="color:#60a5fa;font-weight:700;">#${c.id}</td>
+    <td style="cursor:pointer;" onclick="openCaseModal(${c.id})">${c.title}</td>
+    <td style="color:#f87171;">${c.subject}</td>
+    <td><span class="bdg ${c.priority==='High'?'b-high':c.priority==='Medium'?'b-med':'b-low'}">${c.priority}</span></td>
+    <td><span class="bdg ${c.status==='Active'?'b-active':c.status==='Open'?'b-open':'b-closed'}">${c.status}</span></td>
+    <td style="color:${(DB.evidence[c.id]||[]).length>0?'#34d399':'#334155'};font-size:10px;">${(DB.evidence[c.id]||[]).length}</td>
+    <td style="display:flex;gap:4px;">
+      <button class="act-btn ab-ghost" style="padding:3px 7px;font-size:9px;" onclick="openCaseModal(${c.id})"><i class="ti ti-eye"></i></button>
+      <button class="act-btn ab-red" style="padding:3px 7px;font-size:9px;" onclick="closeCase(${c.id})">Close</button>
+    </td>
+  </tr>`).join('')}
+  </tbody></table></div>`}`;
+}
+
+function closeCase(id){
+  const c=DB.cases.find(x=>x.id===id);
+  if(c) c.status='Closed';
+  renderPanel('mycases');
+}
+
+// ═══════════════════════════════════════════════════
+// NEW CASE
+// ═══════════════════════════════════════════════════
+function buildNewCase(){
+  pendingEvidence=[];
+  return `<div class="pg-title">Open New Case</div>
+  <div class="pg-sub">Open a formal case file for an ongoing investigation.</div>
+  <div class="card" style="max-width:540px;">
+    <div class="fg"><label>Case Title</label><input id="ct" placeholder="e.g. Predator Incident — World 4"/></div>
+    <div class="fg3">
+      <div class="fg"><label>Platform</label><select id="cplat"><option>VRChat</option><option>Other</option></select></div>
+      <div class="fg"><label>Type</label><select id="ctype"><option>Predatory Behavior</option><option>Harassment</option><option>Doxxing</option><option>CoC Violation</option><option>Other</option></select></div>
+      <div class="fg"><label>Priority</label><select id="cpri"><option>Low</option><option value="Medium">Medium</option><option value="High">High</option></select></div>
+    </div>
+    <div class="fg"><label>Subject Username</label><input id="csub" placeholder="Offender's username"/></div>
+    <div class="fg"><label>Case Notes</label><textarea id="cnotes" placeholder="Describe what happened, when, where, and any context..."></textarea></div>
+    <hr class="divider"/>
+    <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">Attach Evidence</div>
+    <div class="drop-zone" data-target="newcase">
+      <input type="file" multiple accept="video/*,audio/*,image/*,.mp4,.mov,.avi,.mp3,.wav,.png,.jpg,.jpeg,.gif,.webp"/>
+      <i class="ti ti-cloud-upload"></i>
+      <p>Drag & drop videos, audio, or screenshots here</p>
+      <small>Or click to browse — MP4, MOV, MP3, WAV, PNG, JPG, GIF supported</small>
+    </div>
+    <div class="evidence-grid" id="ev-preview-newcase"></div>
+    <button class="act-btn ab-blue" style="margin-top:12px;" onclick="submitCase()">Open Case</button>
+    <div id="casemsg" style="font-size:11px;margin-top:6px;min-height:14px;"></div>
+  </div>`;
+}
+
+function submitCase(){
+  const title=document.getElementById('ct').value.trim();
+  const sub=document.getElementById('csub').value.trim();
+  const msg=document.getElementById('casemsg');
+  if(!title||!sub){msg.style.color='#f87171';msg.textContent='Fill in all required fields.';return;}
+  DB.caseCounter++;
+  DB.cases.push({
+    id:DB.caseCounter, title, subject:sub,
+    platform:document.getElementById('cplat').value,
+    type:document.getElementById('ctype').value,
+    priority:document.getElementById('cpri').value||'Low',
+    notes:document.getElementById('cnotes').value,
+    officer:CU.key, status:'Active', date:ts()
+  });
+  attachEvidenceToCase(DB.caseCounter);
+  msg.style.color='#34d399';
+  msg.textContent=`Case #${DB.caseCounter} opened successfully.`;
+  setTimeout(()=>renderPanel('mycases'),1000);
+}
+
+// ═══════════════════════════════════════════════════
+// FILE REPORT
+// ═══════════════════════════════════════════════════
+function buildFileReport(){
+  pendingEvidence=[];
+  const myCasesForSelect=myCases().filter(c=>c.status!=='Closed');
+  return `<div class="pg-title">File Incident Report</div>
+  <div class="pg-sub">Document an incident observed during your patrol shift.</div>
+  <div class="card" style="max-width:540px;">
+    <div class="fg2">
+      <div class="fg"><label>Platform</label><select id="rplat"><option>VRChat</option><option>Other</option></select></div>
+      <div class="fg"><label>Incident Type</label><select id="rtype"><option>Predatory Behavior</option><option>Harassment</option><option>Doxxing</option><option>CoC Violation</option><option>Other</option></select></div>
+    </div>
+    <div class="fg2">
+      <div class="fg"><label>Subject Username</label><input id="rsub" placeholder="Offender's username"/></div>
+      <div class="fg"><label>Linked Case (optional)</label><select id="rcase"><option value="">— None —</option>${myCasesForSelect.map(c=>`<option value="${c.id}">#${c.id} — ${c.title}</option>`).join('')}</select></div>
+    </div>
+    <div class="fg"><label>Description</label><textarea id="rdesc" placeholder="What happened, when, where, any witnesses..."></textarea></div>
+    <div class="fg"><label>External Evidence Link (optional)</label><input id="revid" placeholder="Imgur, Drive link, etc."/></div>
+    <hr class="divider"/>
+    <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">Upload Evidence Files</div>
+    <div class="drop-zone" data-target="report">
+      <input type="file" multiple accept="video/*,audio/*,image/*,.mp4,.mov,.avi,.mp3,.wav,.png,.jpg,.jpeg,.gif,.webp"/>
+      <i class="ti ti-cloud-upload"></i>
+      <p>Drag & drop videos, audio, or screenshots here</p>
+      <small>Video recordings, audio clips, or screenshot evidence</small>
+    </div>
+    <div class="evidence-grid" id="ev-preview-report"></div>
+    <button class="act-btn ab-blue" style="margin-top:12px;" onclick="submitReport()">Submit Report</button>
+    <div id="rptmsg" style="font-size:11px;margin-top:6px;min-height:14px;"></div>
+  </div>`;
+}
+
+function submitReport(){
+  const sub=document.getElementById('rsub').value.trim();
+  const desc=document.getElementById('rdesc').value.trim();
+  const msg=document.getElementById('rptmsg');
+  if(!sub){msg.style.color='#f87171';msg.textContent='Enter the subject username.';return;}
+  DB.reportCounter++;
+  DB.reports.push({
+    id:DB.reportCounter, officer:CU.key, subject:sub,
+    platform:document.getElementById('rplat').value,
+    type:document.getElementById('rtype').value,
+    desc, evidence:document.getElementById('revid').value,
+    caseId:document.getElementById('rcase').value, date:ts()
+  });
+  attachEvidenceToReport(DB.reportCounter);
+  msg.style.color='#34d399';
+  msg.textContent=`Report RPT-${DB.reportCounter} submitted.`;
+  setTimeout(()=>renderPanel('filereport'),1000);
+}
+
+// ═══════════════════════════════════════════════════
+// WARRANTS (officer)
+// ═══════════════════════════════════════════════════
+function buildWarrants(){
+  const myW=DB.warrants.filter(w=>w.issuedBy===CU.key);
+  const myCasesForSelect=myCases().filter(c=>c.status!=='Closed');
+  return `<div class="pg-title">Warrants</div>
+  <div class="pg-sub">Issue warrants for subjects under investigation. Warrants go to Legal Channel for judge/lawyer review.</div>
+  <div class="msg-box msg-legal"><i class="ti ti-scale"></i> Warrants you issue are sent to the Legal Channel for approval by a judge or lawyer before execution.</div>
+  <div class="card" style="max-width:500px;">
+    <div class="card-hd"><i class="ti ti-gavel"></i> Issue New Warrant</div>
+    <div class="fg"><label>Subject Username</label><input id="wsub" placeholder="Who is this warrant for?"/></div>
+    <div class="fg2">
+      <div class="fg"><label>Platform</label><select id="wplat"><option>VRChat</option><option>Other</option></select></div>
+      <div class="fg"><label>Linked Case</label><select id="wcase"><option value="">— None —</option>${myCasesForSelect.map(c=>`<option value="${c.id}">#${c.id} — ${c.title}</option>`).join('')}</select></div>
+    </div>
+    <div class="fg"><label>Reason</label><select id="wreason"><option>Ban Enforcement</option><option>Predatory Behavior Investigation</option><option>Doxxing Investigation</option><option>Harassment Investigation</option><option>Community Removal</option><option>Other</option></select></div>
+    <div class="fg"><label>Notes for Legal Review</label><textarea id="wnotes" placeholder="Justification for this warrant — this will be seen by the judge/lawyer..."></textarea></div>
+    <button class="act-btn ab-purple" onclick="issueWarrant()"><i class="ti ti-gavel"></i> Submit for Legal Review</button>
+    <div id="wmsg" style="font-size:11px;margin-top:6px;min-height:14px;"></div>
+  </div>
+  ${myW.length>0?`<div class="card">
+    <div class="card-hd"><i class="ti ti-list"></i> My Issued Warrants</div>
+    <table><thead><tr><th>Warrant</th><th>Subject</th><th>Reason</th><th>Status</th></tr></thead><tbody>
+    ${myW.map(w=>`<tr>
+      <td style="color:var(--purple);font-weight:700;">W-${w.id}</td>
+      <td style="color:#e2e8f0;">${w.subject}</td>
+      <td>${w.reason}</td>
+      <td><span class="bdg ${w.status==='Issued'?'b-issued':w.status==='Executed'?'b-executed':w.status==='Approved'?'b-approved':w.status==='Denied'?'b-denied':'b-pending'}">${w.status}</span></td>
+    </tr>`).join('')}
+    </tbody></table>
+  </div>`:''}`;
+}
+
+function issueWarrant(){
+  const sub=document.getElementById('wsub').value.trim();
+  const msg=document.getElementById('wmsg');
+  if(!sub){msg.style.color='#f87171';msg.textContent='Enter the subject username.';return;}
+  DB.warrantCounter++;
+  DB.warrants.push({
+    id:DB.warrantCounter, subject:sub,
+    platform:document.getElementById('wplat').value,
+    reason:document.getElementById('wreason').value,
+    notes:document.getElementById('wnotes').value,
+    caseId:document.getElementById('wcase').value,
+    issuedBy:CU.key, status:'Pending Review',
+    date:ts(), ruling:null, ruledBy:null
+  });
+  msg.style.color='#e879f9';
+  msg.textContent=`Warrant W-${DB.warrantCounter} submitted for legal review.`;
+  setTimeout(()=>renderPanel('warrants'),1000);
+}
+
+function executeWarrant(id){
+  const w=DB.warrants.find(x=>x.id===id);
+  if(w&&w.status==='Approved') w.status='Executed';
+  buildSidebar();
+  renderPanel('legal');
+}
+
+// ═══════════════════════════════════════════════════
+// BOLOs
+// ═══════════════════════════════════════════════════
+function buildBolos(){
+  const activeBolos=DB.bolos.filter(b=>b.active);
+  const resolvedBolos=DB.bolos.filter(b=>!b.active);
+  const canCreate=(CU.role==='admin'||CU.role==='officer');
+  return `<div class="pg-title">BOLO Board</div>
+  <div class="pg-sub">Be On the Lookout — active alerts for all units on patrol.</div>
+  ${activeBolos.length>0?`<div class="msg-box msg-bolo"><i class="ti ti-alert-triangle"></i> <b>${activeBolos.length} active BOLO${activeBolos.length>1?'s':''}</b> — all patrol units be advised.</div>`:''}
+  ${canCreate?`<div class="card" style="max-width:520px;margin-bottom:12px;">
+    <div class="card-hd"><i class="ti ti-plus"></i> Issue New BOLO</div>
+    <div class="fg"><label>Subject Username</label><input id="bsub" placeholder="Who to look out for?"/></div>
+    <div class="fg3">
+      <div class="fg"><label>Platform</label><select id="bplat"><option>VRChat</option><option>Other</option></select></div>
+      <div class="fg"><label>Threat Level</label><select id="bthreat"><option>Low</option><option value="Medium">Medium</option><option value="High">High</option><option value="Critical">Critical</option></select></div>
+      <div class="fg"><label>Category</label><select id="bcat"><option>Predatory</option><option>Harassment</option><option>Doxxer</option><option>Evader</option><option>Unknown</option></select></div>
+    </div>
+    <div class="fg"><label>Last Known Location / World</label><input id="bloc" placeholder="e.g. Public World: The Great Pug"/></div>
+    <div class="fg"><label>Description & Instructions</label><textarea id="bdesc" placeholder="Physical description, known aliases, what to do if spotted — do NOT engage, observe only..."></textarea></div>
+    <button class="act-btn ab-amber" onclick="issueBolo()"><i class="ti ti-alert-triangle"></i> Issue BOLO</button>
+    <div id="bolomsg" style="font-size:11px;margin-top:6px;min-height:14px;"></div>
+  </div>`:''}
+  ${activeBolos.length>0?`<div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#fb923c;margin-bottom:8px;">◆ ACTIVE BOLOs</div>
+  ${activeBolos.map(b=>boloCard(b,true)).join('')}`:`<div class="msg-box msg-info"><i class="ti ti-info-circle"></i> No active BOLOs.</div>`}
+  ${resolvedBolos.length>0?`<div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin:14px 0 8px;">RESOLVED BOLOs</div>
+  ${resolvedBolos.map(b=>boloCard(b,false)).join('')}`:''}`
+}
+
+function boloCard(b, active){
+  const canManage=(CU.role==='admin'||CU.role==='officer');
+  return `<div class="bolo-card" style="${active?'':'opacity:0.5;'}">
+    <div class="bolo-hdr">
+      <div>
+        <div style="display:flex;align-items:center;gap:7px;margin-bottom:4px;">
+          <span class="bolo-badge">BOLO #${b.id}</span>
+          <span style="font-size:9px;font-weight:700;color:${boloThreatColor(b.threat)};letter-spacing:1px;text-transform:uppercase;">${b.threat} THREAT</span>
+          ${active?'':'<span class="bdg b-closed">Resolved</span>'}
+        </div>
+        <div class="bolo-subj">${b.subject}</div>
+        <div class="bolo-threat">${b.category} &bull; ${b.platform}</div>
+      </div>
+    </div>
+    ${b.location?`<div style="font-size:10px;color:#94a3b8;margin-bottom:6px;"><i class="ti ti-map-pin" style="color:var(--muted);margin-right:4px;"></i>${b.location}</div>`:''}
+    <div class="bolo-desc">${b.desc||'No description provided.'}</div>
+    <div class="bolo-meta">
+      <div class="bolo-meta-item">Issued by: <span>${rosterDisplay(b.issuedBy)}</span></div>
+      <div class="bolo-meta-item">Date: <span>${b.date}</span></div>
+    </div>
+    ${active&&canManage?`<div class="bolo-actions">
+      <button class="act-btn ab-green" style="font-size:10px;" onclick="resolveBolo(${b.id})"><i class="ti ti-check"></i> Mark Resolved</button>
+      <button class="act-btn ab-red" style="font-size:10px;" onclick="deleteBolo(${b.id})">Remove</button>
+    </div>`:''}
+  </div>`;
+}
+
+function issueBolo(){
+  const sub=document.getElementById('bsub').value.trim();
+  const desc=document.getElementById('bdesc').value.trim();
+  const msg=document.getElementById('bolomsg');
+  if(!sub){msg.style.color='#f87171';msg.textContent='Enter the subject username.';return;}
+  DB.boloCounter++;
+  DB.bolos.push({
+    id:DB.boloCounter, subject:sub,
+    platform:document.getElementById('bplat').value,
+    threat:document.getElementById('bthreat').value||'Low',
+    category:document.getElementById('bcat').value,
+    location:document.getElementById('bloc').value,
+    desc, issuedBy:CU.key, active:true, date:ts()
+  });
+  msg.style.color='#fb923c';
+  msg.textContent=`BOLO #${DB.boloCounter} issued for ${sub}. All units notified.`;
+  buildSidebar();
+  setTimeout(()=>renderPanel('bolos'),1200);
+}
+
+function resolveBolo(id){
+  const b=DB.bolos.find(x=>x.id===id);
+  if(b) b.active=false;
+  buildSidebar();
+  renderPanel('bolos');
+}
+
+function deleteBolo(id){
+  const idx=DB.bolos.findIndex(x=>x.id===id);
+  if(idx!==-1) DB.bolos.splice(idx,1);
+  buildSidebar();
+  renderPanel('bolos');
+}
+
+// ═══════════════════════════════════════════════════
+// LEGAL CHANNEL (Judge & Lawyer only)
+// ═══════════════════════════════════════════════════
+function buildLegal(){
+  if(!isLegal()){
+    return `<div class="pg-title">Legal Channel</div>
+    <div style="text-align:center;padding:3rem;">
+      <i class="ti ti-lock" style="font-size:48px;color:#374151;display:block;margin-bottom:12px;"></i>
+      <div style="font-size:13px;color:var(--muted);">This channel is restricted to <strong style="color:var(--purple);">Lawyer</strong> and <strong style="color:var(--gold);">Judge</strong> roles only.</div>
+      <div style="font-size:11px;color:#334155;margin-top:6px;">Contact your administrator if you believe this is an error.</div>
+    </div>`;
+  }
+  const pending=DB.warrants.filter(w=>w.status==='Pending Review');
+  const reviewed=DB.warrants.filter(w=>w.status==='Approved'||w.status==='Denied');
+  const executed=DB.warrants.filter(w=>w.status==='Executed');
+  return `<div class="pg-title"><i class="ti ti-scale" style="color:var(--purple);margin-right:6px;"></i>Legal Channel</div>
+  <div class="pg-sub">Restricted — Lawyer & Judge eyes only. Review, approve, or deny warrant requests submitted by officers.</div>
+  <div class="legal-banner">
+    <i class="ti ti-shield-lock"></i>
+    <div>
+      <div class="legal-banner-title">SECURE LEGAL CHANNEL</div>
+      <div class="legal-banner-text">This channel is encrypted and visible only to personnel with Lawyer or Judge clearance. All rulings are logged.</div>
+    </div>
+  </div>
+  <div class="stat-row">
+    <div class="stat"><div class="stat-lbl">Pending Review</div><div class="stat-val sv-amber">${pending.length}</div></div>
+    <div class="stat"><div class="stat-lbl">Approved</div><div class="stat-val sv-green">${DB.warrants.filter(w=>w.status==='Approved').length}</div></div>
+    <div class="stat"><div class="stat-lbl">Denied</div><div class="stat-val sv-red">${DB.warrants.filter(w=>w.status==='Denied').length}</div></div>
+    <div class="stat"><div class="stat-lbl">Executed</div><div class="stat-val sv-purple">${executed.length}</div></div>
+  </div>
+  ${pending.length>0?`
+  <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--amber);margin-bottom:8px;">⚖ PENDING REVIEW (${pending.length})</div>
+  ${pending.map(w=>`
+  <div class="warrant-review-card">
+    <div class="warrant-review-hdr">
+      <span class="warrant-review-num">W-${w.id}</span>
+      <span class="bdg b-pending">Pending Review</span>
+    </div>
+    <div class="warrant-review-subj">${w.subject}</div>
+    <div class="warrant-review-meta">
+      <span><i class="ti ti-user"></i> Issued by: ${rosterDisplay(w.issuedBy)}</span>
+      <span><i class="ti ti-tag"></i> ${w.reason}</span>
+      <span><i class="ti ti-device-desktop"></i> ${w.platform}</span>
+      ${w.caseId?`<span><i class="ti ti-folder"></i> Case #${w.caseId}</span>`:''}
+      <span><i class="ti ti-calendar"></i> ${w.date}</span>
+    </div>
+    ${w.notes?`<div class="warrant-review-notes"><strong style="color:var(--muted);font-size:9px;letter-spacing:1px;text-transform:uppercase;">Officer Notes:</strong><br/>${w.notes}</div>`:''}
+    <div class="warrant-review-actions">
+      <input class="ruling-input" id="ruling-${w.id}" placeholder="Optional ruling notes..."/>
+      <button class="act-btn ab-green" onclick="ruleWarrant(${w.id},'Approved')"><i class="ti ti-check"></i> Approve</button>
+      <button class="act-btn ab-red" onclick="ruleWarrant(${w.id},'Denied')"><i class="ti ti-x"></i> Deny</button>
+    </div>
+  </div>`).join('')}`:`<div class="msg-box msg-info"><i class="ti ti-check"></i> No warrants pending review.</div>`}
+  ${reviewed.length>0?`
+  <hr class="divider"/>
+  <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">REVIEWED WARRANTS</div>
+  <div class="card" style="overflow-x:auto;">
+  <table><thead><tr><th>Warrant #</th><th>Subject</th><th>Reason</th><th>Status</th><th>Ruled By</th><th>Notes</th><th>Action</th></tr></thead><tbody>
+  ${reviewed.map(w=>`<tr>
+    <td style="color:var(--purple);font-weight:700;">W-${w.id}</td>
+    <td style="color:#e2e8f0;">${w.subject}</td>
+    <td>${w.reason}</td>
+    <td><span class="bdg ${w.status==='Approved'?'b-approved':'b-denied'}">${w.status}</span></td>
+    <td style="color:#94a3b8;">${w.ruledBy||'—'}</td>
+    <td style="color:var(--muted);font-size:10px;">${w.ruling||'—'}</td>
+    <td>${w.status==='Approved'&&w.status!=='Executed'?`<button class="act-btn ab-purple" style="padding:3px 8px;font-size:9px;" onclick="executeWarrant(${w.id})">Execute</button>`:'—'}</td>
+  </tr>`).join('')}
+  </tbody></table></div>`:''}
+  ${executed.length>0?`
+  <hr class="divider"/>
+  <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">EXECUTED</div>
+  <div class="card" style="overflow-x:auto;">
+  <table><thead><tr><th>Warrant #</th><th>Subject</th><th>Platform</th><th>Reason</th><th>Date</th></tr></thead><tbody>
+  ${executed.map(w=>`<tr>
+    <td style="color:#60a5fa;font-weight:700;">W-${w.id}</td>
+    <td style="color:#e2e8f0;">${w.subject}</td>
+    <td>${w.platform}</td>
+    <td>${w.reason}</td>
+    <td style="color:var(--muted);">${w.date}</td>
+  </tr>`).join('')}
+  </tbody></table></div>`:''}`;
+}
+
+function ruleWarrant(id, decision){
+  const w=DB.warrants.find(x=>x.id===id);
+  if(!w) return;
+  const rulingEl=document.getElementById('ruling-'+id);
+  w.status=decision;
+  w.ruling=rulingEl?rulingEl.value.trim():'';
+  w.ruledBy=CU.display;
+  buildSidebar();
+  renderPanel('legal');
+}
+
+// ═══════════════════════════════════════════════════
+// MY REPORTS (officer view)
+// ═══════════════════════════════════════════════════
+function buildMyReports(){
+  const mr=DB.reports.filter(r=>r.officer===CU.key);
+  return `<div class="pg-title">My Reports</div>
+  <div class="pg-sub">All incident reports you have filed. Click View to see full details and evidence.</div>
+  ${mr.length===0?`<div class="msg-box msg-info"><i class="ti ti-info-circle"></i> You haven't filed any reports yet. Use "File Report" to document an incident.</div>`:`
+  <div class="card" style="overflow-x:auto;">
+  <table><thead><tr><th>Report #</th><th>Subject</th><th>Type</th><th>Platform</th><th>Linked Case</th><th>Evidence</th><th>Date</th><th>Action</th></tr></thead><tbody>
+  ${mr.map(r=>`<tr>
+    <td style="color:#60a5fa;font-weight:700;">RPT-${r.id}</td>
+    <td style="font-weight:600;color:#f87171;">${r.subject}</td>
+    <td>${r.type}</td>
+    <td>${r.platform}</td>
+    <td style="color:#60a5fa;">${r.caseId?'#'+r.caseId:'—'}</td>
+    <td style="color:${(DB.evidence['rpt-'+r.id]||[]).length>0?'#34d399':'#334155'};font-size:10px;">${(DB.evidence['rpt-'+r.id]||[]).length} file${(DB.evidence['rpt-'+r.id]||[]).length!==1?'s':''}</td>
+    <td style="color:var(--muted);">${r.date}</td>
+    <td><button class="act-btn ab-ghost" style="padding:3px 8px;font-size:9px;" onclick="openReportModal(${r.id})"><i class="ti ti-eye"></i> View</button></td>
+  </tr>`).join('')}
+  </tbody></table></div>`}`;
+}
+
+// ═══════════════════════════════════════════════════
+// PLAYER FILES
+// ═══════════════════════════════════════════════════
+function buildPlayerFiles(){
+  const canCreate=(CU.role==='admin'||CU.role==='officer'||CU.role==='judge'||CU.role==='lawyer');
+  // Auto-generate player files from cases/reports/bolos/warrants for known subjects
+  const knownSubjects=new Set([
+    ...DB.cases.map(c=>c.subject),
+    ...DB.reports.map(r=>r.subject),
+    ...DB.warrants.map(w=>w.subject),
+    ...DB.bolos.map(b=>b.subject),
+    ...DB.playerFiles.map(p=>p.username)
+  ]);
+  // Build enriched profiles
+  const profiles=[...knownSubjects].map(username=>{
+    const manual=DB.playerFiles.find(p=>p.username===username)||{};
+    const cases=DB.cases.filter(c=>c.subject===username);
+    const reports=DB.reports.filter(r=>r.subject===username);
+    const warrants=DB.warrants.filter(w=>w.subject===username);
+    const bolos=DB.bolos.filter(b=>b.subject===username);
+    const highestPriority=cases.some(c=>c.priority==='High')||warrants.length>0?'High':cases.some(c=>c.priority==='Medium')?'Medium':'Low';
+    return {username, manual, cases, reports, warrants, bolos, highestPriority};
+  });
+  return `<div class="pg-title">Player Files</div>
+  <div class="pg-sub">Known subject database — auto-populated from cases, reports, warrants, and BOLOs.</div>
+  <input class="pf-search" id="pf-search" placeholder="&#x1F50D;  Search by username..." oninput="filterPlayerFiles()" />
+  ${canCreate?`<div class="card" style="max-width:520px;margin-bottom:14px;">
+    <div class="card-hd"><i class="ti ti-user-plus"></i> Add Player File Manually</div>
+    <div class="fg2">
+      <div class="fg"><label>Username</label><input id="pfu" placeholder="Player username"/></div>
+      <div class="fg"><label>Platform</label><select id="pfplat"><option>VRChat</option><option>Other</option></select></div>
+    </div>
+    <div class="fg2">
+      <div class="fg"><label>Known Aliases</label><input id="pfaliases" placeholder="Alt accounts, other names..."/></div>
+      <div class="fg"><label>Threat Level</label><select id="pfthreat"><option>Unknown</option><option>Low</option><option value="Medium">Medium</option><option value="High">High</option><option value="Critical">Critical</option></select></div>
+    </div>
+    <div class="fg"><label>Notes</label><textarea id="pfnotes" placeholder="Any background info, known behavior, associated accounts..."></textarea></div>
+    <button class="act-btn ab-blue" onclick="addPlayerFile()"><i class="ti ti-user-plus"></i> Add to Database</button>
+    <div id="pfmsg" style="font-size:11px;margin-top:6px;min-height:14px;"></div>
+  </div>`:''}
+  <div id="pf-list">
+  ${profiles.length===0?`<div class="empty-state"><i class="ti ti-users"></i>No subjects on file yet. Files are auto-generated when cases, reports, warrants, or BOLOs are created.</div>`
+  :profiles.map(p=>playerFileCard(p)).join('')}
+  </div>`;
+}
+
+function playerFileCard(p){
+  const manual=p.manual||{};
+  const threat=manual.threat||p.highestPriority;
+  const threatColor=threat==='Critical'?'#f87171':threat==='High'?'#fb923c':threat==='Medium'?'#fbbf24':threat==='Low'?'#93c5fd':'#64748b';
+  const initStr=p.username.slice(0,2).toUpperCase();
+  const hasWarrant=p.warrants.length>0;
+  const hasBolo=p.bolos.some(b=>b.active);
+  return `<div class="pf-card" onclick="openPlayerFileModal('${p.username.replace(/'/g,"\\'")}')">
+    <div class="pf-hdr">
+      <div class="pf-avatar">${initStr}</div>
+      <div style="flex:1;">
+        <div class="pf-name">${p.username}</div>
+        <div class="pf-id">${manual.platform||'VRChat'}${manual.aliases?` &bull; aka: ${manual.aliases}`:''}</div>
+      </div>
+      <div style="display:flex;gap:5px;flex-direction:column;align-items:flex-end;">
+        <span style="font-size:9px;font-weight:700;color:${threatColor};letter-spacing:1px;text-transform:uppercase;">${threat}</span>
+        <div style="display:flex;gap:4px;">
+          ${hasWarrant?`<span class="bdg b-warrant">Warrant</span>`:''}
+          ${hasBolo?`<span class="bdg b-bolo">BOLO</span>`:''}
+        </div>
+      </div>
+    </div>
+    <div class="pf-stats">
+      <div class="pf-stat"><i class="ti ti-folder" style="font-size:11px;"></i> Cases: <span>${p.cases.length}</span></div>
+      <div class="pf-stat"><i class="ti ti-file-text" style="font-size:11px;"></i> Reports: <span>${p.reports.length}</span></div>
+      <div class="pf-stat"><i class="ti ti-gavel" style="font-size:11px;"></i> Warrants: <span>${p.warrants.length}</span></div>
+      <div class="pf-stat"><i class="ti ti-alert-triangle" style="font-size:11px;"></i> BOLOs: <span>${p.bolos.length}</span></div>
+    </div>
+    ${manual.notes?`<div style="font-size:10px;color:#64748b;margin-top:7px;border-top:1px solid var(--border);padding-top:6px;">${manual.notes}</div>`:''}
+  </div>`;
+}
+
+function filterPlayerFiles(){
+  const q=document.getElementById('pf-search').value.trim().toLowerCase();
+  const knownSubjects=new Set([
+    ...DB.cases.map(c=>c.subject),
+    ...DB.reports.map(r=>r.subject),
+    ...DB.warrants.map(w=>w.subject),
+    ...DB.bolos.map(b=>b.subject),
+    ...DB.playerFiles.map(p=>p.username)
+  ]);
+  const profiles=[...knownSubjects].map(username=>{
+    const manual=DB.playerFiles.find(p=>p.username===username)||{};
+    const cases=DB.cases.filter(c=>c.subject===username);
+    const reports=DB.reports.filter(r=>r.subject===username);
+    const warrants=DB.warrants.filter(w=>w.subject===username);
+    const bolos=DB.bolos.filter(b=>b.subject===username);
+    const highestPriority=cases.some(c=>c.priority==='High')||warrants.length>0?'High':cases.some(c=>c.priority==='Medium')?'Medium':'Low';
+    return {username, manual, cases, reports, warrants, bolos, highestPriority};
+  }).filter(p=>!q||p.username.toLowerCase().includes(q)||(p.manual.aliases||'').toLowerCase().includes(q));
+  const list=document.getElementById('pf-list');
+  if(list) list.innerHTML=profiles.length===0?`<div class="empty-state"><i class="ti ti-search"></i>No matches found.</div>`:profiles.map(p=>playerFileCard(p)).join('');
+}
+
+function addPlayerFile(){
+  const u=document.getElementById('pfu').value.trim();
+  const msg=document.getElementById('pfmsg');
+  if(!u){msg.style.color='#f87171';msg.textContent='Enter a username.';return;}
+  // Update or create
+  const existing=DB.playerFiles.find(p=>p.username===u);
+  if(existing){
+    existing.platform=document.getElementById('pfplat').value;
+    existing.aliases=document.getElementById('pfaliases').value.trim();
+    existing.threat=document.getElementById('pfthreat').value;
+    existing.notes=document.getElementById('pfnotes').value.trim();
+    existing.updatedBy=CU.key; existing.updatedAt=ts();
+  } else {
+    DB.playerFileCounter++;
+    DB.playerFiles.push({
+      id:DB.playerFileCounter, username:u,
+      platform:document.getElementById('pfplat').value,
+      aliases:document.getElementById('pfaliases').value.trim(),
+      threat:document.getElementById('pfthreat').value,
+      notes:document.getElementById('pfnotes').value.trim(),
+      addedBy:CU.key, addedAt:ts()
+    });
+  }
+  msg.style.color='#34d399';
+  msg.textContent=`Player file for "${u}" saved.`;
+  document.getElementById('pfu').value=''; document.getElementById('pfaliases').value=''; document.getElementById('pfnotes').value='';
+  setTimeout(()=>renderPanel('playerfiles'),900);
+}
+
+function openPlayerFileModal(username){
+  const manual=DB.playerFiles.find(p=>p.username===username)||{};
+  const cases=DB.cases.filter(c=>c.subject===username);
+  const reports=DB.reports.filter(r=>r.subject===username);
+  const warrants=DB.warrants.filter(w=>w.subject===username);
+  const bolos=DB.bolos.filter(b=>b.subject===username);
+  const threat=manual.threat||(cases.some(c=>c.priority==='High')||warrants.length>0?'High':cases.some(c=>c.priority==='Medium')?'Medium':'Low');
+  const threatColor=threat==='Critical'?'#f87171':threat==='High'?'#fb923c':threat==='Medium'?'#fbbf24':threat==='Low'?'#93c5fd':'#64748b';
+  document.getElementById('case-modal-inner').innerHTML=`
+    <div class="case-detail-hdr">
+      <div>
+        <div class="cd-num">PLAYER FILE &bull; ${manual.platform||'VRChat'}</div>
+        <div class="cd-title" style="color:#f87171;">${username}</div>
+        <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap;">
+          <span style="font-size:9px;font-weight:700;color:${threatColor};letter-spacing:1px;background:${threatColor}22;padding:2px 7px;border-radius:3px;border:1px solid ${threatColor}44;">${threat} THREAT</span>
+          ${warrants.length>0?`<span class="bdg b-warrant">Warrant on File</span>`:''}
+          ${bolos.some(b=>b.active)?`<span class="bdg b-bolo">Active BOLO</span>`:''}
+        </div>
+      </div>
+      <button class="cd-close" onclick="closeCaseModal()">✕</button>
+    </div>
+    <div style="margin-bottom:10px;">
+      <button class="act-btn ab-green" style="font-size:9px;padding:4px 8px;" onclick="downloadPlayerFileZip('${username.replace(/'/g,"\\'")}')"><i class="ti ti-download"></i> Download CPS_${username.replace(/[^a-zA-Z0-9_]/g,'_')}_PlayerFile.zip</button>
+    </div>
+    ${manual.aliases?`<div style="font-size:11px;color:var(--muted);margin-bottom:10px;"><i class="ti ti-user-circle" style="margin-right:4px;"></i>Known aliases: <span style="color:#cbd5e1;">${manual.aliases}</span></div>`:''}
+    ${manual.notes?`<div class="card" style="margin-bottom:9px;"><div class="card-hd"><i class="ti ti-notes"></i> Officer Notes</div><div style="font-size:12px;color:#94a3b8;line-height:1.8;">${manual.notes}</div></div>`:''}
+    ${cases.length>0?`<div class="card" style="margin-bottom:9px;">
+      <div class="card-hd"><i class="ti ti-folder-open"></i> Cases (${cases.length})</div>
+      ${cases.map(c=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px;cursor:pointer;" onclick="closeCaseModal();setTimeout(()=>openCaseModal(${c.id}),50);">
+        <span style="color:#60a5fa;font-weight:700;">#${c.id}</span>
+        <span style="flex:1;color:#e2e8f0;">${c.title}</span>
+        <span class="bdg ${c.priority==='High'?'b-high':c.priority==='Medium'?'b-med':'b-low'}">${c.priority}</span>
+        <span class="bdg ${c.status==='Active'?'b-active':c.status==='Open'?'b-open':'b-closed'}">${c.status}</span>
+      </div>`).join('')}
+    </div>`:''}
+    ${reports.length>0?`<div class="card" style="margin-bottom:9px;">
+      <div class="card-hd"><i class="ti ti-file-text"></i> Incident Reports (${reports.length})</div>
+      ${reports.map(r=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px;cursor:pointer;" onclick="closeCaseModal();setTimeout(()=>openReportModal(${r.id}),50);">
+        <span style="color:#60a5fa;font-weight:700;">RPT-${r.id}</span>
+        <span style="flex:1;color:#94a3b8;">${r.type}</span>
+        <span style="color:#334155;">${r.date}</span>
+        ${(DB.evidence['rpt-'+r.id]||[]).length>0?`<span style="color:#34d399;font-size:9px;">${(DB.evidence['rpt-'+r.id]||[]).length} files</span>`:''}
+      </div>`).join('')}
+    </div>`:''}
+    ${warrants.length>0?`<div class="card" style="margin-bottom:9px;">
+      <div class="card-hd"><i class="ti ti-gavel"></i> Warrants (${warrants.length})</div>
+      ${warrants.map(w=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px;">
+        <span style="color:var(--purple);font-weight:700;">W-${w.id}</span>
+        <span style="flex:1;color:#94a3b8;">${w.reason}</span>
+        <span class="bdg ${w.status==='Issued'?'b-issued':w.status==='Executed'?'b-executed':w.status==='Approved'?'b-approved':w.status==='Denied'?'b-denied':'b-pending'}">${w.status}</span>
+      </div>`).join('')}
+    </div>`:''}
+    ${bolos.length>0?`<div class="card">
+      <div class="card-hd"><i class="ti ti-alert-triangle"></i> BOLOs (${bolos.length})</div>
+      ${bolos.map(b=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px;">
+        <span style="color:#fb923c;font-weight:700;">BOLO #${b.id}</span>
+        <span style="flex:1;color:#94a3b8;">${b.category} &bull; ${b.threat} threat</span>
+        <span class="bdg ${b.active?'b-bolo':'b-closed'}">${b.active?'Active':'Resolved'}</span>
+      </div>`).join('')}
+    </div>`:''}`;
+  document.getElementById('case-modal').style.display='flex';
+}
+
+
+function buildCaseChannel(){
+  pendingEvidence=[];
+  const allCases=[...DB.cases].reverse();
+  const canCreate=(CU.role==='admin'||CU.role==='officer'||CU.role==='trial');
+  return `<div class="pg-title"><i class="ti ti-messages" style="color:#60a5fa;margin-right:6px;"></i>Case Files Channel</div>
+  <div class="pg-sub">Shared channel — officers can post new case files visible to all personnel.</div>
+  <div class="msg-box msg-info"><i class="ti ti-info-circle"></i> Case files posted here are visible to all CPS staff. Link warrants and evidence to keep records complete.</div>
+  ${canCreate?`<div class="card" style="max-width:560px;margin-bottom:14px;">
+    <div class="card-hd"><i class="ti ti-folder-plus"></i> Post New Case File</div>
+    <div class="fg"><label>Case Title</label><input id="cc-title" placeholder="e.g. Predator Incident — World 4"/></div>
+    <div class="fg3">
+      <div class="fg"><label>Platform</label><select id="cc-plat"><option>VRChat</option><option>Other</option></select></div>
+      <div class="fg"><label>Type</label><select id="cc-type"><option>Predatory Behavior</option><option>Harassment</option><option>Doxxing</option><option>CoC Violation</option><option>Other</option></select></div>
+      <div class="fg"><label>Priority</label><select id="cc-pri"><option>Low</option><option value="Medium">Medium</option><option value="High">High</option></select></div>
+    </div>
+    <div class="fg"><label>Subject Username</label><input id="cc-sub" placeholder="Offender's username"/></div>
+    <div class="fg"><label>Case Notes</label><textarea id="cc-notes" placeholder="Describe the incident, timeline, context, any witnesses..."></textarea></div>
+    <hr class="divider"/>
+    <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">Attach Evidence</div>
+    <div class="drop-zone" data-target="casechannel">
+      <input type="file" multiple accept="video/*,audio/*,image/*,.mp4,.mov,.avi,.mp3,.wav,.png,.jpg,.jpeg,.gif,.webp"/>
+      <i class="ti ti-cloud-upload"></i>
+      <p>Drag & drop videos, audio, or screenshots here</p>
+      <small>MP4, MOV, MP3, WAV, PNG, JPG, GIF supported</small>
+    </div>
+    <div class="evidence-grid" id="ev-preview-casechannel"></div>
+    <button class="act-btn ab-blue" style="margin-top:12px;" onclick="submitCaseChannel()"><i class="ti ti-send"></i> Post Case File</button>
+    <div id="cc-msg" style="font-size:11px;margin-top:6px;min-height:14px;"></div>
+  </div>`:''}
+  <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#60a5fa;margin-bottom:8px;">◆ ALL CASE FILES (${allCases.length})</div>
+  ${allCases.length===0?`<div class="msg-box msg-info"><i class="ti ti-info-circle"></i> No cases posted yet. Be the first to open one.</div>`
+  :allCases.map(c=>`
+  <div class="card" style="margin-bottom:8px;border-left:3px solid ${c.priority==='High'?'var(--red)':c.priority==='Medium'?'var(--amber)':'var(--blue)'};">
+    <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:8px;">
+      <div style="flex:1;">
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px;">
+          <span style="font-size:11px;font-weight:700;color:#60a5fa;">CASE #${c.id}</span>
+          <span class="bdg ${c.priority==='High'?'b-high':c.priority==='Medium'?'b-med':'b-low'}">${c.priority}</span>
+          <span class="bdg ${c.status==='Active'?'b-active':c.status==='Open'?'b-open':'b-closed'}">${c.status}</span>
+          <span class="tag">${c.type}</span>
+        </div>
+        <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:3px;">${c.title}</div>
+        <div style="font-size:10px;color:var(--muted);">Subject: <span style="color:#f87171;font-weight:700;">${c.subject}</span> &bull; Officer: <span style="color:#60a5fa;">${rosterDisplay(c.officer)}</span> &bull; ${c.date}</div>
+      </div>
+      <button class="act-btn ab-ghost" style="padding:3px 9px;font-size:10px;flex-shrink:0;" onclick="openCaseModal(${c.id})"><i class="ti ti-eye"></i> View</button>
+    </div>
+    ${c.notes?`<div style="font-size:11px;color:#64748b;line-height:1.7;border-top:1px solid var(--border);padding-top:7px;">${c.notes.length>200?c.notes.slice(0,200)+'…':c.notes}</div>`:''}
+    <div style="display:flex;gap:10px;margin-top:7px;font-size:9px;color:#334155;">
+      <span><i class="ti ti-photo-video"></i> ${(DB.evidence[c.id]||[]).length} evidence file${(DB.evidence[c.id]||[]).length!==1?'s':''}</span>
+      <span><i class="ti ti-gavel"></i> ${DB.warrants.filter(w=>w.caseId==c.id).length} warrant${DB.warrants.filter(w=>w.caseId==c.id).length!==1?'s':''}</span>
+      <span><i class="ti ti-file-text"></i> ${DB.reports.filter(r=>r.caseId==c.id).length} report${DB.reports.filter(r=>r.caseId==c.id).length!==1?'s':''}</span>
+    </div>
+  </div>`).join('')}`;
+}
+
+function submitCaseChannel(){
+  const title=document.getElementById('cc-title').value.trim();
+  const sub=document.getElementById('cc-sub').value.trim();
+  const msg=document.getElementById('cc-msg');
+  if(!title||!sub){msg.style.color='#f87171';msg.textContent='Fill in Case Title and Subject Username.';return;}
+  DB.caseCounter++;
+  DB.cases.push({
+    id:DB.caseCounter, title, subject:sub,
+    platform:document.getElementById('cc-plat').value,
+    type:document.getElementById('cc-type').value,
+    priority:document.getElementById('cc-pri').value||'Low',
+    notes:document.getElementById('cc-notes').value,
+    officer:CU.key, status:'Active', date:ts()
+  });
+  attachEvidenceToCase(DB.caseCounter);
+  msg.style.color='#34d399';
+  msg.textContent=`Case #${DB.caseCounter} posted to channel.`;
+  setTimeout(()=>renderPanel('casechannel'),900);
+}
+
+// ═══════════════════════════════════════════════════
+// WARRANT CHANNEL
+// ═══════════════════════════════════════════════════
+function buildWarrantChannel(){
+  const allWarrants=[...DB.warrants].reverse();
+  const canCreate=(CU.role==='admin'||CU.role==='officer'||CU.role==='trial');
+  const allCasesForSelect=DB.cases.filter(c=>c.status!=='Closed');
+  return `<div class="pg-title"><i class="ti ti-clipboard-list" style="color:var(--purple);margin-right:6px;"></i>Warrants Channel</div>
+  <div class="pg-sub">Shared channel — officers submit warrants here for legal review. All personnel can monitor warrant status.</div>
+  <div class="msg-box msg-legal"><i class="ti ti-scale"></i> Warrants posted here are forwarded to the Legal Channel for judge/lawyer review. Only approved warrants may be executed.</div>
+  ${canCreate?`<div class="card" style="max-width:540px;margin-bottom:14px;border:1px solid #4a194266;">
+    <div class="card-hd" style="color:var(--purple);"><i class="ti ti-gavel"></i> Submit New Warrant</div>
+    <div class="fg"><label>Subject Username</label><input id="wc-sub" placeholder="Who is this warrant for?"/></div>
+    <div class="fg2">
+      <div class="fg"><label>Platform</label><select id="wc-plat"><option>VRChat</option><option>Other</option></select></div>
+      <div class="fg"><label>Linked Case</label><select id="wc-case"><option value="">— None —</option>${allCasesForSelect.map(c=>`<option value="${c.id}">#${c.id} — ${c.title}</option>`).join('')}</select></div>
+    </div>
+    <div class="fg"><label>Reason</label><select id="wc-reason"><option>Ban Enforcement</option><option>Predatory Behavior Investigation</option><option>Doxxing Investigation</option><option>Harassment Investigation</option><option>Community Removal</option><option>Other</option></select></div>
+    <div class="fg"><label>Justification / Notes for Legal Review</label><textarea id="wc-notes" placeholder="Provide full justification for this warrant. This will be read by the reviewing judge or lawyer..."></textarea></div>
+    <button class="act-btn ab-purple" onclick="submitWarrantChannel()"><i class="ti ti-send"></i> Submit for Legal Review</button>
+    <div id="wc-msg" style="font-size:11px;margin-top:6px;min-height:14px;"></div>
+  </div>`:''}
+  <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--purple);margin-bottom:8px;">◆ ALL WARRANTS (${allWarrants.length})</div>
+  ${allWarrants.length===0?`<div class="msg-box msg-info"><i class="ti ti-info-circle"></i> No warrants on file yet.</div>`
+  :allWarrants.map(w=>`
+  <div class="card" style="margin-bottom:8px;border-left:3px solid ${w.status==='Approved'?'var(--green)':w.status==='Denied'?'var(--red)':w.status==='Executed'?'var(--blue)':w.status==='Issued'?'var(--red)':'var(--amber)'};">
+    <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:6px;">
+      <div style="flex:1;">
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px;">
+          <span style="font-size:11px;font-weight:700;color:var(--purple);">W-${w.id}</span>
+          <span class="bdg ${w.status==='Issued'?'b-issued':w.status==='Executed'?'b-executed':w.status==='Approved'?'b-approved':w.status==='Denied'?'b-denied':'b-pending'}">${w.status}</span>
+          ${w.caseId?`<span style="font-size:9px;color:#60a5fa;">→ Case #${w.caseId}</span>`:''}
+        </div>
+        <div style="font-size:13px;font-weight:700;color:#f87171;margin-bottom:3px;">${w.subject}</div>
+        <div style="font-size:10px;color:var(--muted);">Reason: <span style="color:#cbd5e1;">${w.reason}</span> &bull; Platform: ${w.platform} &bull; By: <span style="color:#60a5fa;">${rosterDisplay(w.issuedBy)}</span> &bull; ${w.date}</div>
+      </div>
+    </div>
+    ${w.notes?`<div style="font-size:11px;color:#64748b;line-height:1.7;border-top:1px solid var(--border);padding-top:7px;"><span style="font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#334155;">Officer Notes: </span>${w.notes.length>180?w.notes.slice(0,180)+'…':w.notes}</div>`:''}
+    ${w.ruling?`<div style="font-size:11px;color:${w.status==='Approved'?'#86efac':'#fca5a5'};margin-top:6px;border-top:1px solid var(--border);padding-top:6px;"><span style="font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#334155;">Ruling (${w.ruledBy||'Legal'}): </span>${w.ruling}</div>`:''}
+  </div>`).join('')}`;
+}
+
+function submitWarrantChannel(){
+  const sub=document.getElementById('wc-sub').value.trim();
+  const msg=document.getElementById('wc-msg');
+  if(!sub){msg.style.color='#f87171';msg.textContent='Enter the subject username.';return;}
+  DB.warrantCounter++;
+  DB.warrants.push({
+    id:DB.warrantCounter, subject:sub,
+    platform:document.getElementById('wc-plat').value,
+    reason:document.getElementById('wc-reason').value,
+    notes:document.getElementById('wc-notes').value,
+    caseId:document.getElementById('wc-case').value,
+    issuedBy:CU.key, status:'Pending Review',
+    date:ts(), ruling:null, ruledBy:null
+  });
+  buildSidebar();
+  msg.style.color='#e879f9';
+  msg.textContent=`Warrant W-${DB.warrantCounter} posted to channel & sent for legal review.`;
+  setTimeout(()=>renderPanel('warrantchannel'),1000);
+}
+
+
+// ═══════════════════════════════════════════════════
+// SHIFT CHANNEL — Clock In/Out Feed + Live Roster
+// ═══════════════════════════════════════════════════
+function buildShiftChannel(){
+  const u=CU;
+  const onShift=!!u.shiftStart;
+  const events=[...DB.shiftChannel].reverse();
+
+  // Partition all users
+  const allUsers=DB.roster;
+  const onShiftList  = allUsers.filter(v=>v.online && v.shiftStart);
+  const onlineList   = allUsers.filter(v=>v.online && !v.shiftStart);
+  const offlineList  = allUsers.filter(v=>!v.online);
+
+  function evIcon(type){
+    if(type==='in')      return `<div class="sc-event-icon sce-in"><i class="ti ti-clock-play"></i></div>`;
+    if(type==='out')     return `<div class="sc-event-icon sce-out"><i class="ti ti-clock-off"></i></div>`;
+    if(type==='login')   return `<div class="sc-event-icon sce-login"><i class="ti ti-login"></i></div>`;
+    if(type==='logout')  return `<div class="sc-event-icon sce-logout"><i class="ti ti-logout"></i></div>`;
+    return `<div class="sc-event-icon sce-login"><i class="ti ti-circle"></i></div>`;
+  }
+  function evTitle(ev){
+    if(ev.type==='in')     return `<span style="color:var(--green);">${ev.display}</span> clocked <b>IN</b>`;
+    if(ev.type==='out')    return `<span style="color:#f87171;">${ev.display}</span> clocked <b>OUT</b>${ev.duration?` — <span style="color:var(--green);">${ev.duration}</span> on shift`:''}`;
+    if(ev.type==='login')  return `<span style="color:#60a5fa;">${ev.display}</span> signed in to MDT`;
+    if(ev.type==='logout') return `<span style="color:#fbbf24;">${ev.display}</span> signed out of MDT`;
+    return ev.display;
+  }
+
+  function rosterRow(v){
+    const isOnShift  = v.online && v.shiftStart;
+    const isOnline   = v.online && !v.shiftStart;
+    const dur = isOnShift ? formatDur(Math.floor((Date.now()-v.shiftStart)/1000)) : '';
+    const lastSeenStr = v.lastSeen && !v.online
+      ? `Last seen ${new Date(v.lastSeen).toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit'})}`
+      : '';
+    const dotClass = isOnShift ? 'dot-on dot-pulse' : isOnline ? 'dot-on' : 'dot-off';
+    const statusColor = isOnShift ? 'var(--green)' : isOnline ? 'var(--amber)' : '#334155';
+    const statusLabel = isOnShift ? 'On Shift' : isOnline ? 'Online' : 'Offline';
+    return `<div class="rp-row">
+      <div class="rp-avatar ${avatarColor(v.display)}"><span style="font-size:9px;font-weight:700;">${initials(v.display)}</span></div>
+      <div class="rp-info">
+        <div class="rp-name">${v.display}${v.key===CU.key?' <span style="font-size:9px;color:#334155;font-weight:400;">(you)</span>':''}</div>
+        <div class="rp-role-txt"><span class="bdg ${rolePillClass(v.role)}" style="font-size:7px;padding:1px 4px;">${v.role}</span></div>
+      </div>
+      <div class="rp-right">
+        <div style="display:flex;align-items:center;gap:4px;">
+          <span class="online-dot ${dotClass}"></span>
+          <span class="rp-status-txt" style="color:${statusColor};">${statusLabel}</span>
+        </div>
+        ${isOnShift ? `<span class="rp-dur">${dur}</span>` : ''}
+        ${lastSeenStr ? `<span class="rp-offline-dur">${lastSeenStr}</span>` : ''}
+      </div>
+    </div>`;
+  }
+
+  return `<div class="pg-title"><i class="ti ti-clock-bolt" style="color:var(--green);margin-right:6px;"></i>Shift Channel</div>
+  <div class="pg-sub">Live clock-in/out feed and complete online/offline roster — visible to all personnel.</div>
+
+  <div class="shift-bar ${onShift?'':''}">
+    <div class="shift-dot-lg ${onShift?'on':''}" id="sdot2"></div>
+    <div class="shift-info">
+      <div class="shift-lbl">${onShift?`Clocked in — ${u.platform||'VRChat'}`:'You are not on shift'}</div>
+      <div class="shift-time" id="stime2" style="font-size:13px;">${onShift?'--:--:--':'—'}</div>
+    </div>
+    <button class="act-btn ${onShift?'ab-red':'ab-green'}" onclick="toggleShiftFromChannel()">
+      ${onShift?'<i class="ti ti-clock-off"></i> Clock Out':'<i class="ti ti-clock-play"></i> Clock In'}
+    </button>
+  </div>
+
+  <div class="sc-layout">
+    <!-- LEFT: event feed -->
+    <div class="sc-feed-wrap">
+      <div style="font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">◆ CLOCK IN/OUT ACTIVITY (${DB.shiftChannel.length})</div>
+      <div class="sc-feed" id="sc-feed">
+        ${events.length===0
+          ? `<div style="text-align:center;color:#334155;font-size:11px;padding:2rem;"><i class="ti ti-clock" style="display:block;font-size:24px;margin-bottom:8px;"></i>No shift activity yet.<br>Clock in to begin patrol.</div>`
+          : events.map(ev=>`
+            <div class="sc-event ev-${ev.type}">
+              ${evIcon(ev.type)}
+              <div class="sc-event-body">
+                <div class="sc-event-title">${evTitle(ev)}</div>
+                <div class="sc-event-meta"><span class="bdg ${rolePillClass(ev.role)}" style="font-size:7px;padding:1px 4px;">${ev.role}</span>${ev.date?` &bull; ${ev.date}`:''}</div>
+              </div>
+              <div class="sc-event-time">${ev.time}</div>
+            </div>`).join('')}
+      </div>
+    </div>
+
+    <!-- RIGHT: live roster -->
+    <div>
+      <div style="font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">◆ PERSONNEL ROSTER (${allUsers.length})</div>
+      <div class="roster-panel">
+        ${onShiftList.length>0?`
+          <div class="rp-section-lbl"><span class="online-dot dot-on dot-pulse" style="margin-right:5px;vertical-align:middle;"></span>ON SHIFT (${onShiftList.length})</div>
+          ${onShiftList.map(v=>rosterRow(v)).join('')}`:''}
+        ${onlineList.length>0?`
+          <div class="rp-section-lbl"><span class="online-dot dot-on" style="background:var(--amber);margin-right:5px;vertical-align:middle;"></span>ONLINE (${onlineList.length})</div>
+          ${onlineList.map(v=>rosterRow(v)).join('')}`:''}
+        ${offlineList.length>0?`
+          <div class="rp-section-lbl"><span class="online-dot dot-off" style="margin-right:5px;vertical-align:middle;"></span>OFFLINE (${offlineList.length})</div>
+          ${offlineList.map(v=>rosterRow(v)).join('')}`:''}
+      </div>
+    </div>
+  </div>`;
+}
+
+async function toggleShiftFromChannel(){
+  if(CU.shiftStart){
+    await api('POST','/api/shift/clockout');
+    if(shiftTimer){clearInterval(shiftTimer);shiftTimer=null;}
+  } else {
+    await api('POST','/api/shift/clockin');
+  }
+  await refreshAll();
+  buildSidebar();
+  renderPanel('shiftchannel');
+}
+
+// ═══════════════════════════════════════════════════
+// DISPATCH CHANNEL
+// ═══════════════════════════════════════════════════
+const QUICKCHATS=[
+  {label:'10-4 Acknowledged',     icon:'ti-check',           type:'info',     color:'qcb-blue'},
+  {label:'10-6 Busy / Stand By',  icon:'ti-hand-stop',       type:'info',     color:'qcb-amber'},
+  {label:'10-7 Out of Service',   icon:'ti-logout',          type:'info',     color:'qcb-amber'},
+  {label:'10-8 In Service',       icon:'ti-login',           type:'dispatch', color:'qcb-green'},
+  {label:'10-20 Location Check',  icon:'ti-map-pin',         type:'info',     color:'qcb-blue'},
+  {label:'10-23 Arrived on Scene',icon:'ti-location-check',  type:'dispatch', color:'qcb-green'},
+  {label:'10-33 Emergency!',      icon:'ti-alert-octagon',   type:'request',  color:'qcb-red'},
+  {label:'10-78 Need Assistance', icon:'ti-sos',             type:'request',  color:'qcb-red'},
+  {label:'Request Back-Up',       icon:'ti-user-plus',       type:'request',  color:'qcb-red'},
+  {label:'All Clear / Code 4',    icon:'ti-shield-check',    type:'dispatch', color:'qcb-green'},
+  {label:'Suspect In Sight',      icon:'ti-eye',             type:'urgent',   color:'qcb-orange'},
+  {label:'Suspect Fled Area',     icon:'ti-run',             type:'urgent',   color:'qcb-orange'},
+  {label:'Requesting Legal Hold', icon:'ti-lock',            type:'urgent',   color:'qcb-purple'},
+  {label:'Evidence Secured',      icon:'ti-package',         type:'dispatch', color:'qcb-green'},
+  {label:'Going Dark / Undercover',icon:'ti-ghost',          type:'info',     color:'qcb-amber'},
+  {label:'Returning to Patrol',   icon:'ti-refresh',         type:'dispatch', color:'qcb-green'},
+  {label:'Logging Off Shift',     icon:'ti-power',           type:'info',     color:'qcb-amber'},
+  {label:'BOLO Spotted',          icon:'ti-alert-triangle',  type:'urgent',   color:'qcb-orange'},
+  {label:'Case Activity — Observe',icon:'ti-binoculars',     type:'dispatch', color:'qcb-blue'},
+  {label:'Stand Down — False Alarm',icon:'ti-circle-x',      type:'info',     color:'qcb-blue'},
+];
+
+function buildDispatch(){
+  const msgs=[...DB.dispatchMsgs].reverse();
+  return `<div class="pg-title"><i class="ti ti-radio" style="color:var(--green);margin-right:6px;"></i>Dispatch Channel</div>
+  <div class="pg-sub">Live comms — dispatch messages, requests, and quick transmissions. All units can read and transmit.</div>
+  <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px;">
+    <div style="flex:1;min-width:260px;">
+      <div style="font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">QUICK TRANSMIT</div>
+      <div class="qc-grid">
+        ${QUICKCHATS.map(qc=>`<button class="qc-btn ${qc.color}" onclick="sendQuickChat('${qc.label.replace(/'/g,"\\'")}','${qc.type}')"><i class="ti ${qc.icon}"></i>${qc.label}</button>`).join('')}
+      </div>
+    </div>
+  </div>
+  <div style="font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;">MANUAL TRANSMISSION</div>
+  <div class="dispatch-input-row" style="margin-bottom:12px;">
+    <select class="dispatch-type-select" id="dt-type">
+      <option value="officer">Officer Comms</option>
+      <option value="dispatch">Dispatch</option>
+      <option value="request">Request</option>
+      <option value="urgent">Urgent</option>
+      <option value="info">Info</option>
+    </select>
+    <textarea class="dispatch-textarea" id="dt-text" placeholder="Type your transmission... (Enter to send)"></textarea>
+    <button class="act-btn ab-green" style="height:60px;width:55px;" onclick="sendDispatch()"><i class="ti ti-send" style="font-size:16px;"></i></button>
+  </div>
+  <div style="font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;">◆ TRANSMISSION LOG (${DB.dispatchMsgs.length})</div>
+  <div class="dispatch-feed" id="dispatch-feed">
+    ${msgs.length===0?`<div style="text-align:center;color:#334155;font-size:11px;padding:2rem;">No transmissions yet. Use Quick Transmit or type a message above.</div>`
+    :msgs.map(m=>`<div class="dispatch-msg dm-${m.type}">
+      <div class="dm-header">
+        <span class="dm-type-badge dtb-${m.type}">${m.type==='officer'?'COMMS':m.type.toUpperCase()}</span>
+        <span class="dm-sender">${m.sender}</span>
+        <span class="dm-time">${m.time}</span>
+      </div>
+      <div>${m.text}</div>
+    </div>`).join('')}
+  </div>`;
+}
+
+async function sendDispatch(){
+  const text=document.getElementById('dt-text').value.trim();
+  const type=document.getElementById('dt-type').value;
+  if(!text) return;
+  document.getElementById('dt-text').value='';
+  const msg=await api('POST','/api/dispatch',{text,type});
+  if(msg){ DB.dispatchMsgs.push(msg); }
+  renderPanel('dispatch');
+}
+
+async function sendQuickChat(label, type){
+  const text=`[${CU.display}] ${label}`;
+  const msg=await api('POST','/api/dispatch',{text,type});
+  if(msg){ DB.dispatchMsgs.push(msg); }
+  renderPanel('dispatch');
+}
+
+// ═══════════════════════════════════════════════════
+// SHIFT LOG (admin view)
+// ═══════════════════════════════════════════════════
+function buildShiftLog(){
+  const log=[...DB.shiftLog].reverse();
+  // Also show currently on-shift
+  const onShift=DB.roster.filter(v=>v.online&&v.shiftStart);
+  return `<div class="pg-title">Shift Log</div>
+  <div class="pg-sub">Complete record of all officer clock-in and clock-out events.</div>
+  ${onShift.length>0?`<div class="card" style="margin-bottom:10px;">
+    <div class="card-hd"><i class="ti ti-activity"></i> Currently On Shift</div>
+    <table><thead><tr><th>Officer</th><th>Role</th><th>Platform</th><th>Clocked In</th><th>Duration</th></tr></thead><tbody>
+    ${onShift.map(([k,v])=>{
+      const secs=Math.floor((Date.now()-v.shiftStart)/1000);
+      const clockInTime=new Date(v.shiftStart).toLocaleTimeString('en-US',{hour12:false});
+      return `<tr>
+        <td><span class="online-dot dot-on" style="margin-right:5px;"></span><b>${v.display}</b></td>
+        <td><span class="bdg ${rolePillClass(v.role)}">${v.role}</span></td>
+        <td>${v.platform||'VRChat'}</td>
+        <td style="color:#60a5fa;">${clockInTime}</td>
+        <td style="color:var(--green);font-family:var(--font-main);">${formatDur(secs)} <span style="color:#334155;">(active)</span></td>
+      </tr>`;
+    }).join('')}
+    </tbody></table>
+  </div>`:''}
+  <div class="card">
+    <div class="card-hd"><i class="ti ti-history"></i> Shift History</div>
+    ${log.length===0?`<div class="empty-state"><i class="ti ti-clock"></i>No completed shifts recorded yet.</div>`:`
+    <table><thead><tr><th>Officer</th><th>Role</th><th>Date</th><th>Clock In</th><th>Clock Out</th><th>Duration</th></tr></thead><tbody>
+    ${log.map(l=>`<tr>
+      <td style="font-weight:600;">${l.display}</td>
+      <td><span class="bdg ${rolePillClass(l.role)}">${l.role}</span></td>
+      <td style="color:var(--muted);">${l.clockInDate}</td>
+      <td style="color:#60a5fa;">${l.clockIn}</td>
+      <td style="color:#f87171;">${l.clockOut}</td>
+      <td style="color:var(--green);font-weight:700;">${l.duration}</td>
+    </tr>`).join('')}
+    </tbody></table>`}
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════
+// ZIP DOWNLOAD — Case File & Player File
+// ═══════════════════════════════════════════════════
+async function downloadCaseZip(caseId){
+  const c=DB.cases.find(x=>x.id===caseId);
+  if(!c){alert('Case not found.');return;}
+  if(typeof JSZip==='undefined'){alert('JSZip not loaded yet, please wait a moment and try again.');return;}
+  const ev=DB.evidence[caseId]||[];
+  const linkedWarrants=DB.warrants.filter(w=>w.caseId==caseId);
+  const linkedReports=DB.reports.filter(r=>r.caseId==caseId);
+  const safeName=c.subject.replace(/[^a-zA-Z0-9_]/g,'_');
+  const folderName=`CPS_${safeName}_Case${c.id}`;
+  const zip=new JSZip();
+  const folder=zip.folder(folderName);
+  let txt=`CPS MDT — CASE FILE EXPORT\n${'='.repeat(50)}\n`;
+  txt+=`Case #:    ${c.id}\nTitle:     ${c.title}\nSubject:   ${c.subject}\nPlatform:  ${c.platform}\nType:      ${c.type}\nPriority:  ${c.priority}\nStatus:    ${c.status}\n`;
+  txt+=`Officer:   ${rosterDisplay(c.officer)}\nDate:      ${c.date}\n\n`;
+  txt+=`CASE NOTES\n${'-'.repeat(40)}\n${c.notes||'(none)'}\n\n`;
+  if(linkedWarrants.length>0){
+    txt+=`LINKED WARRANTS\n${'-'.repeat(40)}\n`;
+    linkedWarrants.forEach(w=>{
+      txt+=`  W-${w.id} | ${w.subject} | ${w.reason} | ${w.status}\n`;
+      if(w.notes) txt+=`    Officer Notes: ${w.notes}\n`;
+      if(w.ruling) txt+=`    Ruling (${w.ruledBy}): ${w.ruling}\n`;
+    });
+    txt+='\n';
+  }
+  if(linkedReports.length>0){
+    txt+=`LINKED INCIDENT REPORTS\n${'-'.repeat(40)}\n`;
+    linkedReports.forEach(r=>{
+      txt+=`  RPT-${r.id} | ${r.type} | Subject: ${r.subject} | ${r.date}\n`;
+      if(r.desc) txt+=`    ${r.desc}\n`;
+    });
+    txt+='\n';
+  }
+  if(ev.length>0){
+    txt+=`EVIDENCE FILES (${ev.length})\n${'-'.repeat(40)}\n`;
+    ev.forEach((e,i)=>txt+=`  [${i+1}] ${e.name} (${e.type}, ${e.size})\n`);
+    txt+='\n';
+    const evFolder=folder.folder('Evidence');
+    ev.forEach(e=>{
+      if(e.dataUrl){const b64=e.dataUrl.split(',')[1];if(b64)evFolder.file(e.name,b64,{base64:true});}
+    });
+  }
+  txt+=`Exported: ${new Date().toLocaleString()} — CPS MDT v4\n`;
+  folder.file(`CASE_${c.id}_Summary.txt`,txt);
+  const blob=await zip.generateAsync({type:'blob'});
+  triggerDownload(blob,folderName+'.zip');
+}
+
+async function downloadPlayerFileZip(username){
+  if(typeof JSZip==='undefined'){alert('JSZip not loaded yet, please wait a moment and try again.');return;}
+  const manual=DB.playerFiles.find(p=>p.username===username)||{};
+  const cases=DB.cases.filter(c=>c.subject===username);
+  const reports=DB.reports.filter(r=>r.subject===username);
+  const warrants=DB.warrants.filter(w=>w.subject===username);
+  const bolos=DB.bolos.filter(b=>b.subject===username);
+  const safeName=username.replace(/[^a-zA-Z0-9_]/g,'_');
+  const folderName=`CPS_${safeName}_PlayerFile`;
+  const zip=new JSZip();
+  const folder=zip.folder(folderName);
+  let txt=`CPS MDT — PLAYER FILE EXPORT\n${'='.repeat(50)}\n`;
+  txt+=`Username:  ${username}\nPlatform:  ${manual.platform||'VRChat'}\nAliases:   ${manual.aliases||'None on file'}\nThreat:    ${manual.threat||'Unknown'}\n`;
+  txt+=`Added By:  ${manual.addedBy?rosterDisplay(manual.addedBy):'Auto-generated'}\nDate:      ${manual.addedAt||'N/A'}\n\n`;
+  if(manual.notes) txt+=`OFFICER NOTES\n${'-'.repeat(40)}\n${manual.notes}\n\n`;
+  if(cases.length>0){
+    txt+=`CASES (${cases.length})\n${'-'.repeat(40)}\n`;
+    cases.forEach(c=>{
+      txt+=`  #${c.id} | ${c.title} | ${c.priority} | ${c.status} | ${c.date}\n`;
+      if(c.notes) txt+=`    ${c.notes.slice(0,300)}${c.notes.length>300?'...':''}\n`;
+    });
+    txt+='\n';
+  }
+  if(reports.length>0){
+    txt+=`INCIDENT REPORTS (${reports.length})\n${'-'.repeat(40)}\n`;
+    reports.forEach(r=>{
+      txt+=`  RPT-${r.id} | ${r.type} | ${r.date}\n`;
+      if(r.desc) txt+=`    ${r.desc.slice(0,300)}${r.desc.length>300?'...':''}\n`;
+    });
+    txt+='\n';
+  }
+  if(warrants.length>0){
+    txt+=`WARRANTS (${warrants.length})\n${'-'.repeat(40)}\n`;
+    warrants.forEach(w=>{
+      txt+=`  W-${w.id} | ${w.reason} | ${w.status}\n`;
+      if(w.notes) txt+=`    Notes: ${w.notes}\n`;
+      if(w.ruling) txt+=`    Ruling (${w.ruledBy}): ${w.ruling}\n`;
+    });
+    txt+='\n';
+  }
+  if(bolos.length>0){
+    txt+=`BOLOs (${bolos.length})\n${'-'.repeat(40)}\n`;
+    bolos.forEach(b=>{
+      txt+=`  BOLO #${b.id} | ${b.category} | ${b.threat} Threat | ${b.active?'Active':'Resolved'}\n`;
+      if(b.desc) txt+=`    ${b.desc.slice(0,200)}\n`;
+    });
+    txt+='\n';
+  }
+  // Gather all evidence for this subject
+  const allEv=[];
+  cases.forEach(c=>(DB.evidence[c.id]||[]).forEach(e=>allEv.push({...e,src:`Case_${c.id}`})));
+  reports.forEach(r=>(DB.evidence['rpt-'+r.id]||[]).forEach(e=>allEv.push({...e,src:`Report_${r.id}`})));
+  if(allEv.length>0){
+    txt+=`EVIDENCE FILES (${allEv.length})\n${'-'.repeat(40)}\n`;
+    allEv.forEach((e,i)=>txt+=`  [${i+1}] ${e.name} (${e.src}, ${e.type}, ${e.size})\n`);
+    const evFolder=folder.folder('Evidence');
+    allEv.forEach(e=>{
+      if(e.dataUrl){const b64=e.dataUrl.split(',')[1];if(b64)evFolder.file(`[${e.src}] ${e.name}`,b64,{base64:true});}
+    });
+    txt+='\n';
+  }
+  txt+=`Exported: ${new Date().toLocaleString()} — CPS MDT v4\n`;
+  folder.file(`${safeName}_Summary.txt`,txt);
+  const blob=await zip.generateAsync({type:'blob'});
+  triggerDownload(blob,folderName+'.zip');
+}
+
+function triggerDownload(blob,filename){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=filename;
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1500);
+}
+
+// ═══════════════════════════════════════════════════
+// HANDBOOK
+// ═══════════════════════════════════════════════════
+function buildHandbook(){
+  return `<div class="pg-title">CPS Staff Handbook</div>
+  <div class="pg-sub">Read before starting any patrol or case work.</div>
+  <div class="card"><div class="card-hd"><i class="ti ti-shield"></i> What is CPS?</div>
+  <p style="font-size:12px;color:#94a3b8;line-height:1.9;">Community Protection Services gathers information on players who engage in predatory behavior and helps enforce codes of conduct across online games, starting with VRChat.</p></div>
+  <div class="card"><div class="card-hd"><i class="ti ti-list-check"></i> Officer Rules</div>
+  <ul style="font-size:12px;color:#94a3b8;line-height:2.2;padding-left:1.1rem;">
+    <li>Stay professional and neutral at all times during patrol</li>
+    <li>Never confront a subject directly — observe and document only</li>
+    <li>File a report for every incident, no matter how minor</li>
+    <li>Protect your real identity — never share personal info</li>
+    <li>Clock in and out honestly for every shift</li>
+    <li>Escalate high-priority cases to a senior officer or admin</li>
+    <li>Do not discuss active cases outside approved CPS channels</li>
+    <li>Issue BOLOs for active threats needing patrol awareness</li>
+  </ul></div>
+  <div class="card"><div class="card-hd"><i class="ti ti-alert-triangle"></i> BOLO System</div>
+  <p style="font-size:12px;color:#94a3b8;line-height:1.9;">BOLOs (Be On the Lookout) are alerts posted to inform all patrol units about a specific subject of concern. Issue a BOLO when a subject is known to be active but a warrant has not yet been issued. Do not engage — observe and report.</p></div>
+  <div class="card"><div class="card-hd"><i class="ti ti-scale"></i> Legal Channel</div>
+  <p style="font-size:12px;color:#94a3b8;line-height:1.9;">Warrants issued by officers are sent to the Legal Channel for review by personnel with Lawyer or Judge roles. Only approved warrants can be executed. Legal personnel can approve, deny, and add ruling notes to each warrant request.</p></div>
+  <div class="card"><div class="card-hd"><i class="ti ti-gavel"></i> Warrants</div>
+  <p style="font-size:12px;color:#94a3b8;line-height:1.9;">Warrants are formal enforcement actions. Issue one when a subject needs to be banned, removed, or formally investigated. Link it to a case where possible. All warrants require Legal Channel approval before execution.</p></div>
+  <div class="card"><div class="card-hd"><i class="ti ti-photo-video"></i> Evidence Submission</div>
+  <p style="font-size:12px;color:#94a3b8;line-height:1.9;">When creating cases or filing reports, drag and drop video recordings, audio clips, and screenshots directly into the evidence panel. Supported formats: MP4, MOV, AVI, MP3, WAV, PNG, JPG, GIF. Evidence is attached to the specific case or report for review.</p></div>
+  <div class="card"><div class="card-hd"><i class="ti ti-alert-triangle"></i> Risk Awareness</div>
+  <p style="font-size:12px;color:#94a3b8;line-height:1.9;">CPS work carries real risks including potential doxxing. Never reveal your real name, location, or personal accounts. Always operate under your CPS alias only.</p></div>`;
+}
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') closeCaseModal();
+  if(e.key==='Enter'&&!e.shiftKey&&document.activeElement&&document.activeElement.id==='dt-text'){
+    e.preventDefault(); sendDispatch();
+  }
+});
+</script>
+</body>
+</html>
